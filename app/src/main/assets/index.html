@@ -599,7 +599,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <aside id="settings" class="settings" aria-label="Settings"><button class="close" onclick="closeAll()" aria-label="Close">×</button><h3 data-fa="⚙ تنظیمات برنامه" data-en="⚙ App settings" data-ar="⚙ إعدادات التطبيق">⚙ تنظیمات برنامه</h3>
 <div class="settingrow"><div><strong data-fa="زبان برنامه" data-en="App language" data-ar="لغة التطبيق">زبان برنامه</strong><small data-fa="زبان دلخواه را انتخاب کن" data-en="Choose your preferred language" data-ar="اختر لغتك المفضلة">زبان دلخواه را انتخاب کن</small></div></div><div class="lang"><button id="faBtn" class="active" onclick="setLanguage('fa')">فارسی</button><button id="enBtn" onclick="setLanguage('en')">English</button><button id="arBtn" onclick="setLanguage('ar')">العربية</button></div>
 <div class="settingrow"><div><strong data-fa="بهینه‌سازی برای بازی‌ها" data-en="Game mode" data-ar="وضع الألعاب">بهینه‌سازی برای بازی‌ها</strong><small data-fa="در زمان اتصال، صفحه روشن می‌ماند تا تنظیمات بازی را راحت‌تر دنبال کنی." data-en="Keeps the screen awake while connected, so you can stay focused on your game." data-ar="يبقي الشاشة نشطة أثناء الاتصال لتتابع إعدادات لعبتك بسهولة.">صفحه هنگام بازی و اتصال روشن می‌ماند؛ پینگ را تضمیناً کاهش نمی‌دهد.</small></div><input id="gameOpt" class="switch" type="checkbox" onchange="setGameOpt(this.checked)"></div>
-<div class="settingrow"><div><strong data-fa="GFX TOOL · 120FPS" data-en="GFX TOOL · 120FPS" data-ar="GFX TOOL · 120FPS">GFX TOOL · 120FPS</strong><small data-fa="تنظیم فایل FPS پابجی با کمک Shizuku؛ نرخ فریم نهایی به پشتیبانی بازی و دستگاه بستگی دارد." data-en="Adjusts PUBG FPS settings with Shizuku; the final frame rate depends on game and device support." data-ar="يضبط إعدادات FPS في PUBG عبر Shizuku؛ يعتمد معدل الإطارات النهائي على دعم اللعبة والجهاز.">ابزار تنظیم FPS پابجی؛ نیازمند Shizuku است و 120 فریم را تضمین نمی‌کند.</small></div></div><div class="settingrow"><div><strong data-fa="صدای دکمه‌ها" data-en="Button sounds" data-ar="أصوات الأزرار">صدای دکمه‌ها</strong><small data-fa="صدای انتخاب‌شده فقط پس از اتصال موفق DNS پخش می‌شود" data-en="Play the selected sound only after DNS connects successfully" data-ar="تشغيل الصوت المحدد فقط بعد نجاح اتصال DNS">صدای کوتاه هنگام روشن و خاموش کردن DNS</small></div><input id="uiSoundSwitch" class="switch" type="checkbox" checked onchange="setUiSound(this.checked)"></div>
+<div class="settingrow"><div><strong data-fa="GFX TOOL · 120FPS" data-en="GFX TOOL · 120FPS" data-ar="GFX TOOL · 120FPS">GFX TOOL · 120FPS</strong><small data-fa="تنظیم فایل FPS پابجی با کمک Shizuku؛ نرخ فریم نهایی به پشتیبانی بازی و دستگاه بستگی دارد." data-en="Adjusts PUBG FPS settings with Shizuku; the final frame rate depends on game and device support." data-ar="يضبط إعدادات FPS في PUBG عبر Shizuku؛ يعتمد معدل الإطارات النهائي على دعم اللعبة والجهاز.">ابزار تنظیم FPS پابجی؛ نیازمند Shizuku است و 120 فریم را تضمین نمی‌کند.</small></div></div><div class="settingrow"><div><strong data-fa="صدای دکمه‌ها" data-en="Button sounds" data-ar="أصوات الأزرار">صدای دکمه‌ها</strong><small data-fa="صدای انتخاب‌شده فقط پس از اتصال موفق DNS پخش می‌شود" data-en="Play the selected sound only after DNS connects successfully" data-ar="تشغيل الصوت المحدد فقط بعد نجاح اتصال DNS">صدای اتصال موفق DNS</small></div><input id="uiSoundSwitch" class="switch" type="checkbox" checked onchange="setUiSound(this.checked)"></div>
 <div class="settingrow"><div><strong data-fa="نمایش اعلان‌ها" data-en="Show notifications" data-ar="إظهار الإشعارات">نمایش اعلان‌ها</strong><small data-fa="اعلان هنگام اتصال و قطع اتصال DNS" data-en="Notify when DNS connects or disconnects" data-ar="إشعار عند اتصال DNS أو فصله">اعلان هنگام اتصال و قطع اتصال DNS</small></div><input id="notifications" class="switch" type="checkbox" onchange="setNotifications(this.checked)"></div>
 <div class="settingrow"><div><strong data-fa="فعال‌سازی IPv4" data-en="Enable IPv4" data-ar="تفعيل IPv4">فعال‌سازی IPv4</strong><small data-fa="برای اتصال DNS، این گزینه را روشن نگه دار." data-en="Keep this enabled for your DNS connection." data-ar="اترك هذا الخيار مفعّلًا لاتصال DNS.">برای اتصال DNS فعلی لازم است.</small></div><input id="ipv4" class="switch" type="checkbox" checked onchange="settingsChanged()"></div>
 <div class="settingrow"><div><strong data-fa="IPv6 واقعی" data-en="Real IPv6 support" data-ar="دعم IPv6 الحقيقي">IPv6 (هنوز پشتیبانی نمی‌شود)</strong><small data-fa="برای استفاده از پروفایل‌های IPv6 این گزینه را فعال کن." data-en="Enable this to use the IPv6 DNS profiles." data-ar="فعّل هذا الخيار لاستخدام ملفات DNS عبر IPv6.">در این نسخه، اتصال DNS از IPv4 استفاده می‌کند؛ تنظیم IPv6 در این بخش نمایش داده شده است.</small></div><input id="ipv6" class="switch" type="checkbox" onchange="settingsChanged()"></div>
@@ -830,28 +830,56 @@ window.onFpsResult=function(ok,msg){
  if(ok){gfxFileReady=false;$('gfxLabel').innerText=t('کیفیت + FPS ثبت و تأیید شد ✔','Quality + FPS applied and verified ✔','تم تطبيق الجودة ومعدل الإطارات والتحقق ✔');setTimeout(function(){closeGfx();gfxCall('launchPubg',[$('gfxGameVersion').value])},900)}else gfxReset()
 };
 (function(){
- var tr=$('gfxTrack'),kn=$('gfxKnob'),fill=$('gfxFill'),x0=0,on=false,max=0;
- function pos(e){return(e.touches?e.touches[0].clientX:e.clientX)}
+ var tr=$('gfxTrack'),kn=$('gfxKnob'),fill=$('gfxFill'),active=false,grab=0,max=0,pid=null;
+ function resetDrag(){active=false;pid=null;kn.style.transition='';}
  function down(e){
-  if(gfxBusy)return;
+  if(gfxBusy||active)return;
   if(!gfxRefresh()){showError('برای اعمال تنظیمات، Shizuku، نصب PUBG Global و بررسی موفق تنظیمات بازی لازم است.');return}
-  on=true;x0=pos(e)-kn.offsetLeft;max=tr.clientWidth-kn.offsetWidth-5;kn.style.transition='none';e.preventDefault()
+  var rect=tr.getBoundingClientRect(),knLeft=kn.offsetLeft,knWidth=kn.offsetWidth;
+  max=Math.max(4,tr.clientWidth-knWidth-4);
+  var px=e.clientX-rect.left;
+  /* Start dragging from the handle, or let a tap on the track grab its center. */
+  grab=(px>=knLeft&&px<=knLeft+knWidth)?px-knLeft:knWidth/2;
+  active=true;pid=e.pointerId;kn.style.transition='none';
+  try{tr.setPointerCapture(e.pointerId)}catch(err){}
+  e.preventDefault();
  }
- function move(e){if(!on)return;var x=Math.max(5,Math.min(max,pos(e)-x0));kn.style.left=x+'px';fill.style.width=(x+27)+'px';e.preventDefault()}
- function up(){
-  if(!on)return;on=false;
-  if(kn.offsetLeft>=max-8){
+ function move(e){
+  if(!active||(pid!==null&&e.pointerId!==pid))return;
+  var rect=tr.getBoundingClientRect(),knWidth=kn.offsetWidth;
+  var x=Math.max(4,Math.min(max,e.clientX-rect.left-grab));
+  kn.style.left=x+'px';
+  fill.style.width=Math.min(tr.clientWidth,x+knWidth/2)+'px';
+  e.preventDefault();
+ }
+ function up(e){
+  if(!active||(pid!==null&&e.pointerId!==pid))return;
+  var reached=kn.offsetLeft>=max-8;
+  resetDrag();
+  if(reached){
    kn.style.left=max+'px';fill.style.width='100%';tr.classList.add('done');$('gfxLabel').innerText=t('در حال اعمال کیفیت و FPS…','Applying graphics quality and FPS…','جارٍ تطبيق الجودة ومعدل الإطارات…');gfxBusy=true;
    if(!gfxRefresh()){gfxBusy=false;gfxReset();showError('ابتدا Shizuku، PUBG و فایل تنظیمات را بررسی کن.');return}
    var r;
    if($('gfxQuality').value==='flash')r=gfxCall('applyPubgFlashQuality',[$('gfxGameVersion').value]);
    else r=gfxCall('applyPubgRenderQuality',[$('gfxGameVersion').value,$('gfxQuality').value]);
    if(r===undefined)window.onRenderQualityResult(false,t('پل اعمال کیفیت در این نسخه در دسترس نیست.','Graphics quality bridge is unavailable in this app version.','واجهة جودة الرسومات غير متاحة في هذا الإصدار.'));
-   else if(typeof r==='string'&&r&&r!=='pending')window.onRenderQualityResult(false,r)
-  }else gfxReset()
+   else if(typeof r==='string'&&r&&r!=='pending')window.onRenderQualityResult(false,r);
+  }else gfxReset();
  }
- tr.addEventListener('touchstart',down,{passive:false});window.addEventListener('touchmove',move,{passive:false});window.addEventListener('touchend',up);
- tr.addEventListener('mousedown',down);window.addEventListener('mousemove',move);window.addEventListener('mouseup',up)
+ if(window.PointerEvent){
+  tr.addEventListener('pointerdown',down,{passive:false});
+  window.addEventListener('pointermove',move,{passive:false});
+  window.addEventListener('pointerup',up);
+  window.addEventListener('pointercancel',up);
+ }else{
+  function touchPos(e){return e.touches&&e.touches.length?e.touches[0].clientX:e.changedTouches&&e.changedTouches.length?e.changedTouches[0].clientX:e.clientX}
+  tr.addEventListener('touchstart',function(e){down({clientX:touchPos(e),pointerId:1,preventDefault:function(){e.preventDefault()}})},{passive:false});
+  window.addEventListener('touchmove',function(e){if(active)move({clientX:touchPos(e),pointerId:1,preventDefault:function(){e.preventDefault()}})},{passive:false});
+  window.addEventListener('touchend',function(){up({pointerId:1})});
+  tr.addEventListener('mousedown',function(e){down({clientX:e.clientX,pointerId:2,preventDefault:function(){e.preventDefault()}})});
+  window.addEventListener('mousemove',function(e){if(active)move(e)});
+  window.addEventListener('mouseup',function(){up({pointerId:2})});
+ }
 })();
 function scheduleRender(){if(!sheetOpen||rt)return;rt=setTimeout(function(){rt=null;renderList()},500)}
 function setFilter(f){filter=f;['All','V4','V6','Custom'].forEach(function(x){var id=x==='Custom'?'chCustom':'ch'+x;if($(id))$(id).classList.toggle('on',(x==='All'?'all':(x==='Custom'?'custom':x.toLowerCase()))===f)});renderList()}
