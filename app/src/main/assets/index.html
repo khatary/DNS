@@ -806,7 +806,7 @@ function gfxCheckFile(){
 window.onFpsFileCheck=function(ok,msg){
  gfxFileReady=!!ok;gfxFileMessage=msg||'';
  $('gfxFile').className=ok?'ok':'bad';$('gfxFile').innerText=ok?t('دسترسی تأیید شد','Access verified','تم التحقق من الوصول'):t('دسترسی ناموفق','Access failed','فشل الوصول');
- $('gfxRes').style.color=ok?'#2effa7':'#ff667a';$('gfxRes').innerText=msg||(ok?t('فایل قابل خواندن است.','File is readable.','الملف قابل للقراءة.'):t('فایل قابل دسترسی نیست.','File cannot be accessed.','لا يمكن الوصول إلى الملف.'));
+ $('gfxRes').style.color=ok?'#2effa7':'#ff667a';$('gfxRes').innerText=ok?'عملیات با موفقیت انجام شد ✅':(msg||t('فایل قابل دسترسی نیست.','File cannot be accessed.','لا يمكن الوصول إلى الملف.'));
  gfxRefresh()
 }
 window.onShizukuPermissionResult=function(ok,reason){
@@ -816,7 +816,7 @@ window.onShizukuPermissionResult=function(ok,reason){
 }
 function gfxReset(){var k=$('gfxKnob');k.style.transition='left .25s';k.style.left='5px';$('gfxFill').style.width='0';$('gfxTrack').classList.remove('done');$('gfxLabel').innerText=t('بکش به سمت راست »','Drag to the right »','اسحب إلى اليمين »')}
 window.onFpsResult=function(ok,msg){
- gfxBusy=false;$('gfxRes').style.color=ok?'#2effa7':'#ff667a';$('gfxRes').innerText=msg||(ok?t('کیفیت و FPS با موفقیت اعمال شد','Graphics quality and FPS applied successfully','تم تطبيق الجودة ومعدل الإطارات بنجاح'):t('اعمال تنظیمات ناموفق بود','Failed to apply settings','فشل تطبيق الإعدادات'));
+ gfxBusy=false;$('gfxRes').style.color=ok?'#2effa7':'#ff667a';$('gfxRes').innerText=ok?'گرافیک و 120FPS اعمال شد✅':(msg||t('اعمال تنظیمات ناموفق بود','Failed to apply settings','فشل تطبيق الإعدادات'));
  if(ok){gfxFileReady=false;$('gfxLabel').innerText=t('کیفیت + FPS ثبت و تأیید شد ✔','Quality + FPS applied and verified ✔','تم تطبيق الجودة ومعدل الإطارات والتحقق ✔');setTimeout(function(){closeGfx();gfxCall('launchPubg',[$('gfxGameVersion').value])},900)}else gfxReset()
 };
 (function(){
