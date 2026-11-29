@@ -1050,6 +1050,12 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
   if(paused){native('resumeCapture');t0=Date.now();paused=false}else{pt=elapsed();native('pauseCapture');paused=true}
   ui();loop();
  };
+ window.startStreamSession=function(){
+  if(rec)return false;
+  rec={native:1,mode:'stream'};t0=Date.now();pt=0;paused=false;
+  if(tick)clearInterval(tick);tick=setInterval(loop,500);watchNative();ui();return true;
+ };
+ window.stopCaptureSession=function(){if(rec)window.recStop();else native('stopCapture')};
  window.recExit=function(){closeRec()};
  window.openRec=function(){
   g('recPage').classList.add('show');g('recPage').setAttribute('aria-hidden','false');
@@ -1118,10 +1124,10 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
   status('connecting');
   var result=native('startLiveStream',[server,key,JSON.stringify(cfg)]);
   if(result!=='pending'){status('error:'+(result||'سرویس پخش زنده در دسترس نیست'));return}
-  rec={native:1,mode:'stream'};t0=Date.now();pt=0;tick=setInterval(loop,500);watchNative();ui();
+  window.startStreamSession();
   streamPoll();
  };
- window.streamStop=function(){if(rec&&rec.mode==='stream')recStop();else native('stopCapture');status('idle')};
+ window.streamStop=function(){window.stopCaptureSession();status('idle')};
  g('streamStartBtn').addEventListener('click',function(){var s=native('getCaptureState')||'idle';if(s==='live'||s==='connecting')streamStop();else streamStart()});
  window.onNativeCaptureDenied=function(){status('idle');msg('مجوز ضبط صفحه صادر نشد.','#ff667a')};
  window.onCapturePermissionResult=function(ok){if(!ok)msg('برای صدای میکروفون باید مجوز میکروفون را فعال کنی.','#ff667a')};
