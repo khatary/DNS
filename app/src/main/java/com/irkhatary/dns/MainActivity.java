@@ -594,7 +594,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (pageLoaded && web != null) {
-            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}", null);
+            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.refreshCaptureState){window.refreshCaptureState();}", null);
         }
     }
 
