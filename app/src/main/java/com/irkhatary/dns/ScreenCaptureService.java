@@ -26,6 +26,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.core.app.NotificationCompat;
 import android.content.pm.ServiceInfo;
@@ -74,7 +75,10 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     private TextView overlayTimer;
     private TextView overlayPauseButton;
     private TextView dismissTarget;
-    private LinearLayout overlayMenu;
+    private FrameLayout overlayMenu;
+    private TextView overlayRecordButton;
+    private TextView overlayStopButton;
+    private boolean overlayExpanded = false;
     private final Handler overlayHandler = new Handler(Looper.getMainLooper());
     private Runnable overlayTicker;
     private long overlayStartedAt;
@@ -171,6 +175,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                             overlayPausedAt = 0L;
                             overlayPausedTotal = 0L;
                             if (overlayPauseButton != null) overlayPauseButton.setText("Ⅱ");
+                            updateOverlayControls();
                             updateNotification("Recording screen");
                             showOverlay();
                         }
@@ -182,6 +187,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                 overlayPausedAt = 0L;
                 overlayPausedTotal = 0L;
                 if (overlayPauseButton != null) overlayPauseButton.setText("Ⅱ");
+                updateOverlayControls();
                 updateNotification("Recording screen");
                 showOverlay();
             }
@@ -262,71 +268,85 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     private void showOverlay() {
         if (!overlayEnabled || overlayView != null || Build.VERSION.SDK_INT < 23 || !Settings.canDrawOverlays(this)) return;
         try {
-            LinearLayout root = new LinearLayout(this);
-            root.setGravity(Gravity.CENTER_VERTICAL);
-            root.setOrientation(LinearLayout.HORIZONTAL);
-            GradientDrawable shell = new GradientDrawable();
-            shell.setColor(0xee101827);
-            shell.setCornerRadius(dp(28));
-            shell.setStroke(dp(1), 0xff3c547a);
-            root.setBackground(shell);
-            root.setPadding(dp(5), dp(5), dp(8), dp(5));
+            FrameLayout root = new FrameLayout(this);
+            root.setClipChildren(false);
+            root.setClipToPadding(false);
+            root.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 
             overlayBall = new TextView(this);
-            overlayBall.setText("●");
+            overlayBall.setText("📷");
             overlayBall.setTextColor(0xffffffff);
-            overlayBall.setTextSize(21);
+            overlayBall.setTextSize(23);
             overlayBall.setGravity(Gravity.CENTER);
             GradientDrawable ballBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xffff5577, 0xffa90e43});
+                new int[]{0xffff8a28, 0xffff4d00});
             ballBg.setShape(GradientDrawable.OVAL);
-            ballBg.setStroke(dp(1), 0xffffb0c2);
+            ballBg.setStroke(dp(1), 0xffffc18f);
             overlayBall.setBackground(ballBg);
-            root.addView(overlayBall, new LinearLayout.LayoutParams(dp(46), dp(46)));
+            overlayBall.setElevation(dp(7));
+            FrameLayout.LayoutParams ballLp = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER);
+            root.addView(overlayBall, ballLp);
 
-            overlayMenu = new LinearLayout(this);
-            overlayMenu.setGravity(Gravity.CENTER_VERTICAL);
-            overlayMenu.setOrientation(LinearLayout.HORIZONTAL);
-            overlayMenu.setPadding(dp(5), 0, 0, 0);
+            overlayMenu = new FrameLayout(this);
+            overlayMenu.setClipChildren(false);
+            overlayMenu.setClipToPadding(false);
+            overlayMenu.setVisibility(View.GONE);
+            FrameLayout.LayoutParams menuLp = new FrameLayout.LayoutParams(dp(164), dp(164), Gravity.CENTER);
+            root.addView(overlayMenu, menuLp);
+
+            overlayRecordButton = overlayButton("●");
+            overlayRecordButton.setTextColor(0xffff405c);
+            FrameLayout.LayoutParams recordLp = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            recordLp.topMargin = dp(1);
+            overlayMenu.addView(overlayRecordButton, recordLp);
+
+            overlayPauseButton = overlayButton("Ⅱ");
+            FrameLayout.LayoutParams pauseLp = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER_VERTICAL | Gravity.LEFT);
+            pauseLp.leftMargin = dp(1);
+            overlayMenu.addView(overlayPauseButton, pauseLp);
+
+            overlayStopButton = overlayButton("■");
+            overlayStopButton.setTextColor(0xffff405c);
+            FrameLayout.LayoutParams stopLp = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+            stopLp.rightMargin = dp(1);
+            overlayMenu.addView(overlayStopButton, stopLp);
+
+            TextView closeMenu = overlayButton("×");
+            FrameLayout.LayoutParams closeLp = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            closeLp.bottomMargin = dp(1);
+            overlayMenu.addView(closeMenu, closeLp);
 
             overlayTimer = new TextView(this);
             overlayTimer.setText("00:00");
-            overlayTimer.setTextColor(0xffe8f2ff);
-            overlayTimer.setTextSize(12);
+            overlayTimer.setTextColor(0xffffffff);
+            overlayTimer.setTextSize(9);
             overlayTimer.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             overlayTimer.setGravity(Gravity.CENTER);
-            overlayTimer.setPadding(dp(5), 0, dp(7), 0);
+            overlayTimer.setVisibility(View.GONE);
+            FrameLayout.LayoutParams timerLp = new FrameLayout.LayoutParams(dp(54), dp(20), Gravity.CENTER);
+            root.addView(overlayTimer, timerLp);
 
-            overlayPauseButton = overlayButton("Ⅱ");
-            TextView stop = overlayButton("■");
-            TextView collapse = overlayButton("⌄");
-            overlayPauseButton.setOnClickListener(v -> {
-                if (stream == null) {
-                    Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-                    if (launch != null) {
-                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                        launch.putExtra("open_recorder", true);
-                        startActivity(launch);
-                    }
-                } else if ("paused".equals(state)) resumeRecording();
+            overlayRecordButton.setOnClickListener(v -> {
+                if (stream == null) launchRecorderFromBubble();
+                else if ("paused".equals(state)) resumeRecording();
                 else pauseRecording();
+                updateOverlayControls();
             });
-            stop.setOnClickListener(v -> stopCapture());
-            collapse.setOnClickListener(v -> overlayMenu.setVisibility(View.GONE));
-            overlayMenu.addView(overlayTimer);
-            overlayMenu.addView(overlayPauseButton);
-            overlayMenu.addView(stop);
-            overlayMenu.addView(collapse);
-            overlayMenu.setVisibility(View.GONE);
-            root.addView(overlayMenu);
+            overlayPauseButton.setOnClickListener(v -> {
+                if (stream == null) return;
+                if ("paused".equals(state)) resumeRecording(); else pauseRecording();
+                updateOverlayControls();
+            });
+            overlayStopButton.setOnClickListener(v -> stopCapture());
+            closeMenu.setOnClickListener(v -> collapseOverlayMenu());
 
             final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                dp(54), dp(54),
                 Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.TOP | Gravity.LEFT;
-            lp.x = dp(8);
+            lp.x = dp(12);
             lp.y = dp(260);
 
             overlayBall.setOnTouchListener(new View.OnTouchListener() {
@@ -357,26 +377,27 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                             removeDismissTarget();
                             if (overTarget) {
                                 removeOverlay();
-                                if (stream == null && projection == null) {
-                                    stopForeground(true);
-                                    stopSelf();
-                                }
+                                if (stream == null && projection == null) { stopForeground(true); stopSelf(); }
                                 return true;
                             }
                         }
-                        if (!moved && overlayMenu != null) {
-                            overlayMenu.setVisibility(overlayMenu.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
+                        if (!moved) {
+                            if (overlayExpanded) collapseOverlayMenu();
+                            else if (stream == null) launchRecorderFromBubble();
+                            else expandOverlayMenu(lp, root);
                         }
                         return true;
                     }
                     return true;
                 }
             });
+
             windowManager.addView(root, lp);
             overlayView = root;
+            overlayExpanded = false;
             overlayStartedAt = "recording".equals(state) || "paused".equals(state) ? SystemClock.elapsedRealtime() : 0L;
-            overlayPausedAt = 0;
-            overlayPausedTotal = 0;
+            overlayPausedAt = 0L;
+            overlayPausedTotal = 0L;
             overlayTicker = new Runnable() {
                 @Override public void run() {
                     if (overlayTimer == null || overlayView == null) return;
@@ -384,18 +405,74 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                     long elapsed = overlayStartedAt == 0L ? 0L : now - overlayStartedAt - overlayPausedTotal;
                     if (overlayPausedAt > 0) elapsed -= now - overlayPausedAt;
                     long seconds = Math.max(0, elapsed / 1000);
-                    overlayTimer.setText(String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60));
-                    overlayHandler.postDelayed(this, 1000);
+                    String time = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60);
+                    overlayTimer.setText(time);
+                    if ("recording".equals(state) || "paused".equals(state)) {
+                        overlayBall.setText(time);
+                        overlayBall.setTextSize(10);
+                        overlayBall.setAlpha(0.58f);
+                        overlayTimer.setVisibility(View.GONE);
+                    } else {
+                        overlayBall.setText("📷");
+                        overlayBall.setTextSize(23);
+                        overlayBall.setAlpha(1f);
+                    }
+                    updateOverlayControls();
+                    overlayHandler.postDelayed(this, 500);
                 }
             };
             overlayHandler.post(overlayTicker);
-        } catch (Throwable ignored) {
-            overlayView = null;
-            overlayBall = null;
-            overlayMenu = null;
-            overlayTimer = null;
-            overlayPauseButton = null;
+            updateOverlayControls();
+        } catch (Throwable e) {
+            overlayView = null; overlayBall = null; overlayMenu = null;
+            overlayTimer = null; overlayPauseButton = null; overlayRecordButton = null; overlayStopButton = null;
         }
+    }
+
+    private void launchRecorderFromBubble() {
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                launch.putExtra("open_recorder", true);
+                startActivity(launch);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void expandOverlayMenu(WindowManager.LayoutParams lp, View root) {
+        if (overlayMenu == null || overlayExpanded) return;
+        overlayExpanded = true;
+        lp.width = dp(164); lp.height = dp(164);
+        lp.x = Math.max(0, lp.x - dp(55)); lp.y = Math.max(0, lp.y - dp(55));
+        overlayBall.setVisibility(View.VISIBLE);
+        overlayMenu.setVisibility(View.VISIBLE);
+        try { windowManager.updateViewLayout(root, lp); } catch (Exception ignored) {}
+        updateOverlayControls();
+    }
+
+    private void collapseOverlayMenu() {
+        if (!overlayExpanded || overlayView == null) return;
+        try {
+            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) overlayView.getLayoutParams();
+            lp.width = dp(54); lp.height = dp(54);
+            lp.x += dp(55); lp.y += dp(55);
+            overlayExpanded = false;
+            if (overlayMenu != null) overlayMenu.setVisibility(View.GONE);
+            windowManager.updateViewLayout(overlayView, lp);
+        } catch (Exception ignored) { overlayExpanded = false; }
+    }
+
+    private void updateOverlayControls() {
+        if (overlayRecordButton == null || overlayPauseButton == null || overlayStopButton == null) return;
+        boolean active = stream != null && ("recording".equals(state) || "paused".equals(state) || "connecting".equals(state) || "live".equals(state));
+        overlayRecordButton.setText(active ? "Ⅱ" : "●");
+        overlayRecordButton.setTextColor(active ? 0xffffb347 : 0xffff405c);
+        overlayPauseButton.setText("paused".equals(state) ? "▶" : "Ⅱ");
+        overlayPauseButton.setEnabled(active);
+        overlayPauseButton.setAlpha(active ? 1f : 0.35f);
+        overlayStopButton.setEnabled(active);
+        overlayStopButton.setAlpha(active ? 1f : 0.35f);
     }
 
     private int dmWidth() {
@@ -442,10 +519,15 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         TextView v = new TextView(this);
         v.setText(text);
         v.setTextColor(0xffffffff);
-        v.setTextSize(17);
+        v.setTextSize(20);
+        v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         v.setGravity(Gravity.CENTER);
-        v.setBackgroundColor(0x332c4770);
-        v.setPadding(dp(10), dp(7), dp(10), dp(7));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xff263d67, 0xff101a35});
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setStroke(dp(1), 0xff5a78a8);
+        v.setBackground(bg);
+        v.setElevation(dp(5));
         return v;
     }
 
@@ -459,6 +541,9 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         overlayMenu = null;
         overlayTimer = null;
         overlayPauseButton = null;
+        overlayRecordButton = null;
+        overlayStopButton = null;
+        overlayExpanded = false;
     }
 
     private void publishRecording() throws Exception {
@@ -519,7 +604,8 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         stream = null;
         overlayStartedAt = 0L;
         if (overlayTimer != null) overlayTimer.setText("00:00");
-        if (overlayPauseButton != null) overlayPauseButton.setText("●");
+        if (overlayPauseButton != null) overlayPauseButton.setText("Ⅱ");
+        updateOverlayControls();
         try { if (projection != null) projection.stop(); } catch (Throwable ignored) {}
         projection = null;
         if (!state.startsWith("error:") && !"saved".equals(state)) state = "idle";
@@ -553,6 +639,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
             state = "paused";
             overlayPausedAt = SystemClock.elapsedRealtime();
             if (overlayPauseButton != null) overlayPauseButton.setText("▶");
+            updateOverlayControls();
             updateNotification("Recording paused");
         }
     }
@@ -565,6 +652,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
             }
             state = "recording";
             if (overlayPauseButton != null) overlayPauseButton.setText("Ⅱ");
+            updateOverlayControls();
             updateNotification("Recording screen");
         }
     }
