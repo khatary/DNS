@@ -328,8 +328,6 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
 
             overlayRecordButton.setOnClickListener(v -> {
                 if (stream == null) launchRecorderFromBubble();
-                else if ("paused".equals(state)) resumeRecording();
-                else pauseRecording();
                 updateOverlayControls();
             });
             overlayPauseButton.setOnClickListener(v -> {
@@ -383,7 +381,6 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                         }
                         if (!moved) {
                             if (overlayExpanded) collapseOverlayMenu();
-                            else if (stream == null) launchRecorderFromBubble();
                             else expandOverlayMenu(lp, root);
                         }
                         return true;
@@ -466,8 +463,10 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     private void updateOverlayControls() {
         if (overlayRecordButton == null || overlayPauseButton == null || overlayStopButton == null) return;
         boolean active = stream != null && ("recording".equals(state) || "paused".equals(state) || "connecting".equals(state) || "live".equals(state));
-        overlayRecordButton.setText(active ? "Ⅱ" : "●");
-        overlayRecordButton.setTextColor(active ? 0xffffb347 : 0xffff405c);
+        overlayRecordButton.setText("●");
+        overlayRecordButton.setTextColor(0xffff405c);
+        overlayRecordButton.setEnabled(!active);
+        overlayRecordButton.setAlpha(active ? 0.35f : 1f);
         overlayPauseButton.setText("paused".equals(state) ? "▶" : "Ⅱ");
         overlayPauseButton.setEnabled(active);
         overlayPauseButton.setAlpha(active ? 1f : 0.35f);
