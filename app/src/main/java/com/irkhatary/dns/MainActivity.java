@@ -28,10 +28,6 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 701;
-    private static final int CAPTURE_REQUEST = 705;
-    private static final int CAPTURE_PERMISSION_REQUEST = 704;
-    private String pendingCaptureMode = "record";
-    private String pendingCaptureConfig = "{}";
     private WebView web;
     private boolean pageLoaded = false;
     private final ExecutorService scanner = Executors.newFixedThreadPool(3);
@@ -81,10 +77,6 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 pageLoaded = true;
                 view.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}", null);
-                if (getIntent().getBooleanExtra("open_recorder", false)) {
-                    getIntent().removeExtra("open_recorder");
-                    view.evaluateJavascript("if(window.openRec){window.openRec();setTimeout(function(){if(window.startCaptureFromFloating){window.startCaptureFromFloating();}},450);}", null);
-                }
             }
         });
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
@@ -390,179 +382,6 @@ public class MainActivity extends Activity {
                 }});
             }});
         }
-        @android.webkit.JavascriptInterface public void requestCapturePermissions() {
-            runOnUiThread(new Runnable() { @Override public void run() {
-                pendingCaptureConfig = "{}";
-                pendingCaptureMode = "record";
-                java.util.ArrayList<String> needed = new java.util.ArrayList<>();
-                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.RECORD_AUDIO);
-                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.POST_NOTIFICATIONS);
-                if (!needed.isEmpty()) requestPermissions(needed.toArray(new String[0]), CAPTURE_PERMISSION_REQUEST);
-            }});
-        }
-        @android.webkit.JavascriptInterface public String startRecorder(final String config) {
-            if (captureBusy()) return "یک عملیات ضبط یا استریم دیگر در حال اجراست.";
-            beginScreenCapture("record", config);
-            return "pending";
-        }
-        @android.webkit.JavascriptInterface public String startLiveStream(final String server, final String key, final String config) {
-            if (captureBusy()) return "ابتدا ضبط یا پخش زنده قبلی را متوقف کن.";
-            try {
-                org.json.JSONObject obj = new org.json.JSONObject(config == null ? "{}" : config);
-                obj.put("server", server == null ? "" : server.trim());
-                obj.put("key", key == null ? "" : key.trim());
-                beginScreenCapture("stream", obj.toString());
-                return "pending";
-            } catch (Exception e) { return "Invalid stream settings"; }
-        }
-        private boolean captureBusy() {
-            String state = ScreenCaptureService.getState();
-            return state != null && !state.equals("idle") && !state.equals("saved") && !state.startsWith("error:");
-        }
-        private void beginScreenCapture(final String mode, final String config) {
-            runOnUiThread(new Runnable() { @Override public void run() {
-                try {
-                    org.json.JSONObject cfg = new org.json.JSONObject(config == null ? "{}" : config);
-                    String audio = cfg.optString("audio", "sys");
-                    if (("mic".equals(audio) || "both".equals(audio)) &&
-                        Build.VERSION.SDK_INT >= 23 &&
-                        checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                        pendingCaptureMode = mode; pendingCaptureConfig = config;
-                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, CAPTURE_PERMISSION_REQUEST);
-                        return;
-                    }
-                    pendingCaptureMode = mode; pendingCaptureConfig = config;
-                    launchPendingCapture();
-                } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "آماده‌سازی ضبط صفحه ناموفق بود: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                }
-            }});
-        }
-        @android.webkit.JavascriptInterface public void showRecorderOverlay() {
-            runOnUiThread(new Runnable() { @Override public void run() {
-                if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(MainActivity.this)) {
-                    requestOverlayPermission();
-                    return;
-                }
-                Intent i = new Intent(MainActivity.this, ScreenCaptureService.class);
-                i.setAction(ScreenCaptureService.ACTION_SHOW_OVERLAY);
-                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
-            }});
-        }
-        @android.webkit.JavascriptInterface public void hideRecorderOverlay() {
-            runOnUiThread(new Runnable() { @Override public void run() {
-                Intent i = new Intent(MainActivity.this, ScreenCaptureService.class);
-                i.setAction(ScreenCaptureService.ACTION_HIDE_OVERLAY);
-                startService(i);
-            }});
-        }
-        @android.webkit.JavascriptInterface public void stopCapture() {
-            runOnUiThread(new Runnable() { @Override public void run() {
-                Intent i = new Intent(MainActivity.this, ScreenCaptureService.class);
-                i.setAction(ScreenCaptureService.ACTION_STOP);
-                startService(i);
-            }});
-        }
-        @android.webkit.JavascriptInterface public void pauseCapture() {
-            if (ScreenCaptureService.INSTANCE != null) ScreenCaptureService.INSTANCE.pauseRecording();
-        }
-        @android.webkit.JavascriptInterface public void resumeCapture() {
-            if (ScreenCaptureService.INSTANCE != null) ScreenCaptureService.INSTANCE.resumeRecording();
-        }
-        @android.webkit.JavascriptInterface public String getCaptureState() {
-            return ScreenCaptureService.getState();
-        }
-        @android.webkit.JavascriptInterface public boolean hasOverlayPermission() {
-            return Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(MainActivity.this);
-        }
-        @android.webkit.JavascriptInterface public void requestOverlayPermission() {
-            runOnUiThread(new Runnable() { @Override public void run() {
-                if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(MainActivity.this)) {
-                    try {
-                        Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            android.net.Uri.parse("package:" + getPackageName()));
-                        startActivity(i);
-                    } catch (Exception e) {
-                        Toast.makeText(MainActivity.this, "مجوز نمایش روی برنامه‌های دیگر را از تنظیمات فعال کن", Toast.LENGTH_LONG).show();
-                    }
-                }
-            }});
-        }
-        @android.webkit.JavascriptInterface public String getRecordedVideos() {
-            org.json.JSONArray out = new org.json.JSONArray();
-            android.database.Cursor cursor = null;
-            try {
-                String[] columns = new String[]{android.provider.MediaStore.Video.Media._ID,
-                    android.provider.MediaStore.Video.Media.DISPLAY_NAME,
-                    android.provider.MediaStore.Video.Media.DATE_ADDED,
-                    android.provider.MediaStore.Video.Media.DURATION};
-                String selection = Build.VERSION.SDK_INT >= 29
-                    ? android.provider.MediaStore.Video.Media.RELATIVE_PATH + "=?"
-                    : android.provider.MediaStore.Video.Media.DATA + " LIKE ?";
-                String value = Build.VERSION.SDK_INT >= 29 ? "Movies/IR_Khatary/" :
-                    new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MOVIES), "IR_Khatary").getAbsolutePath() + "/%";
-                cursor = getContentResolver().query(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                    columns, selection, new String[]{value}, android.provider.MediaStore.Video.Media.DATE_ADDED + " DESC");
-                if (cursor != null) while (cursor.moveToNext()) {
-                    long id = cursor.getLong(0);
-                    org.json.JSONObject item = new org.json.JSONObject();
-                    item.put("name", cursor.getString(1));
-                    item.put("date", cursor.getLong(2));
-                    item.put("duration", cursor.getLong(3));
-                    android.net.Uri videoUri = android.content.ContentUris.withAppendedId(
-                        android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
-                    item.put("uri", videoUri.toString());
-                    android.graphics.Bitmap thumb = null;
-                    try {
-                        if (Build.VERSION.SDK_INT >= 29) {
-                            thumb = getContentResolver().loadThumbnail(videoUri, new android.util.Size(192, 108), null);
-                        } else {
-                            thumb = android.provider.MediaStore.Video.Thumbnails.getThumbnail(
-                                getContentResolver(), id, android.provider.MediaStore.Video.Thumbnails.MINI_KIND, null);
-                        }
-                        if (thumb != null) {
-                            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-                            thumb.compress(android.graphics.Bitmap.CompressFormat.JPEG, 48, bytes);
-                            item.put("thumb", android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP));
-                            thumb.recycle();
-                        }
-                    } catch (Exception ignoredThumb) {}
-                    out.put(item);
-                }
-            } catch (Exception ignored) {
-            } finally { if (cursor != null) cursor.close(); }
-            return out.toString();
-        }
-        @android.webkit.JavascriptInterface public void playRecordedVideo(final String uriText) {
-            runOnUiThread(new Runnable() { @Override public void run() {
-                try {
-                    final android.app.Dialog dialog = new android.app.Dialog(MainActivity.this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-                    android.widget.FrameLayout root = new android.widget.FrameLayout(MainActivity.this);
-                    root.setBackgroundColor(android.graphics.Color.BLACK);
-                    final android.widget.VideoView video = new android.widget.VideoView(MainActivity.this);
-                    root.addView(video, new android.widget.FrameLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT));
-                    android.widget.MediaController controls = new android.widget.MediaController(MainActivity.this);
-                    controls.setAnchorView(video);
-                    video.setMediaController(controls);
-                    dialog.setContentView(root);
-                    dialog.show();
-                    if (dialog.getWindow() != null) dialog.getWindow().setLayout(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT);
-                    video.setVideoURI(android.net.Uri.parse(uriText));
-                    video.setOnPreparedListener(mp -> video.start());
-                    video.setOnErrorListener((mp, what, extra) -> {
-                        Toast.makeText(MainActivity.this, "پخش این ویدیو ممکن نیست", Toast.LENGTH_SHORT).show();
-                        dialog.dismiss();
-                        return true;
-                    });
-                } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "باز کردن ویدیو ناموفق بود", Toast.LENGTH_SHORT).show();
-                }
-            }});
-        }
         @android.webkit.JavascriptInterface public String appVersion() { return "2.1"; }
         @android.webkit.JavascriptInterface public void openTelegram() { runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/IR_Khatary_DNS"))); } catch (Exception ignored) {} }}); }
         @android.webkit.JavascriptInterface public void openUrl(final String url) {
@@ -592,25 +411,8 @@ public class MainActivity extends Activity {
             getPreferences(MODE_PRIVATE).edit().putBoolean("notifications_enabled", granted).apply();
             if (web != null && Build.VERSION.SDK_INT >= 19) web.evaluateJavascript("document.getElementById(\'notifications\').checked=" + granted + ";localStorage.setItem(\'irk_notifications\',\'" + (granted ? "1" : "0") + "\');", null);
         }
-        if (requestCode == CAPTURE_PERMISSION_REQUEST) {
-            boolean audioGranted = Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-            if (web != null) web.evaluateJavascript("window.onCapturePermissionResult(" + audioGranted + ")", null);
-            if (audioGranted && pendingCaptureConfig != null && !pendingCaptureConfig.equals("{}")) launchPendingCapture();
-            else pendingCaptureConfig = "{}";
-            return;
-        }
         if (requestCode == 702 && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             if (getPreferences(MODE_PRIVATE).getBoolean("notifications_enabled", false)) showStatusNotification(false);
-        }
-    }
-
-    private void launchPendingCapture() {
-        try {
-            android.media.projection.MediaProjectionManager manager =
-                (android.media.projection.MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
-            startActivityForResult(manager.createScreenCaptureIntent(), CAPTURE_REQUEST);
-        } catch (Exception e) {
-            Toast.makeText(this, "درخواست ضبط صفحه ناموفق بود: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -625,23 +427,6 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == CAPTURE_REQUEST) {
-            if (resultCode == RESULT_OK && data != null) {
-                Intent capture = new Intent(this, ScreenCaptureService.class);
-                capture.setAction(ScreenCaptureService.ACTION_START);
-                capture.putExtra(ScreenCaptureService.EXTRA_RESULT, resultCode);
-                capture.putExtra(ScreenCaptureService.EXTRA_DATA, data);
-                capture.putExtra(ScreenCaptureService.EXTRA_MODE, pendingCaptureMode);
-                capture.putExtra(ScreenCaptureService.EXTRA_CONFIG, pendingCaptureConfig);
-                pendingCaptureConfig = "{}";
-                if (Build.VERSION.SDK_INT >= 26) startForegroundService(capture); else startService(capture);
-            } else {
-                pendingCaptureConfig = "{}";
-                Toast.makeText(this, "مجوز ضبط صفحه صادر نشد", Toast.LENGTH_LONG).show();
-                if (web != null) web.evaluateJavascript("window.onNativeCaptureDenied && window.onNativeCaptureDenied()", null);
-            }
-            return;
-        }
         if (requestCode == VPN_REQUEST) {
             if (resultCode == RESULT_OK) startVpn(pendingPrimary, pendingSecondary);
             else Toast.makeText(this, "برای اتصال باید مجوز VPN را تأیید کنید", Toast.LENGTH_LONG).show();
@@ -650,20 +435,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (pageLoaded && web != null) {
-            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.refreshCaptureState){window.refreshCaptureState();}if(document.getElementById('recPage')&&document.getElementById('recPage').classList.contains('show')&&window.ensureRecorderOverlay){window.ensureRecorderOverlay();}", null);
-            if (getIntent().getBooleanExtra("open_recorder", false)) {
-                getIntent().removeExtra("open_recorder");
-                web.evaluateJavascript("if(window.openRec){window.openRec();setTimeout(function(){if(window.startCaptureFromFloating){window.startCaptureFromFloating();}},450);}", null);
-            }
-        }
-    }
-
-    @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        if (pageLoaded && web != null && intent.getBooleanExtra("open_recorder", false)) {
-            intent.removeExtra("open_recorder");
-            web.evaluateJavascript("if(window.openRec){window.openRec();setTimeout(function(){if(window.startCaptureFromFloating){window.startCaptureFromFloating();}},450);}", null);
+            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}", null);
         }
     }
 
