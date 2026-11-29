@@ -2,7 +2,7 @@ name: Build Android APK
 # Rebuild release after configuring signing secrets (2026-10-23)
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, feature/xrecorder-floating-recorder ]
   workflow_dispatch:
 concurrency:
   group: ir-khatary-dns-build
