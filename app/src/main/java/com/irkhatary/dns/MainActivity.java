@@ -413,7 +413,7 @@ public class MainActivity extends Activity {
         }
         private boolean captureBusy() {
             String state = ScreenCaptureService.getState();
-            return state != null && !state.equals("idle") && !state.startsWith("error:");
+            return state != null && !state.equals("idle") && !state.equals("saved") && !state.startsWith("error:");
         }
         private void beginScreenCapture(final String mode, final String config) {
             runOnUiThread(new Runnable() { @Override public void run() {
