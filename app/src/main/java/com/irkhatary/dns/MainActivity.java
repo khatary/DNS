@@ -395,10 +395,12 @@ public class MainActivity extends Activity {
             }});
         }
         @android.webkit.JavascriptInterface public String startRecorder(final String config) {
+            if (captureBusy()) return "یک عملیات ضبط یا استریم دیگر در حال اجراست.";
             beginScreenCapture("record", config);
             return "pending";
         }
         @android.webkit.JavascriptInterface public String startLiveStream(final String server, final String key, final String config) {
+            if (captureBusy()) return "ابتدا ضبط یا پخش زنده قبلی را متوقف کن.";
             try {
                 org.json.JSONObject obj = new org.json.JSONObject(config == null ? "{}" : config);
                 obj.put("server", server == null ? "" : server.trim());
@@ -406,6 +408,10 @@ public class MainActivity extends Activity {
                 beginScreenCapture("stream", obj.toString());
                 return "pending";
             } catch (Exception e) { return "Invalid stream settings"; }
+        }
+        private boolean captureBusy() {
+            String state = ScreenCaptureService.getState();
+            return state != null && !state.equals("idle") && !state.startsWith("error:");
         }
         private void beginScreenCapture(final String mode, final String config) {
             runOnUiThread(new Runnable() { @Override public void run() {
