@@ -450,6 +450,63 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface public String getCaptureState() {
             return ScreenCaptureService.getState();
         }
+        @android.webkit.JavascriptInterface public boolean hasOverlayPermission() {
+            return Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(MainActivity.this);
+        }
+        @android.webkit.JavascriptInterface public void requestOverlayPermission() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(MainActivity.this)) {
+                    try {
+                        Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "مجوز نمایش روی برنامه‌های دیگر را از تنظیمات فعال کن", Toast.LENGTH_LONG).show();
+                    }
+                }
+            }});
+        }
+        @android.webkit.JavascriptInterface public String getRecordedVideos() {
+            org.json.JSONArray out = new org.json.JSONArray();
+            android.database.Cursor cursor = null;
+            try {
+                String[] columns = new String[]{android.provider.MediaStore.Video.Media._ID,
+                    android.provider.MediaStore.Video.Media.DISPLAY_NAME,
+                    android.provider.MediaStore.Video.Media.DATE_ADDED,
+                    android.provider.MediaStore.Video.Media.DURATION};
+                String selection = Build.VERSION.SDK_INT >= 29
+                    ? android.provider.MediaStore.Video.Media.RELATIVE_PATH + "=?"
+                    : android.provider.MediaStore.Video.Media.DATA + " LIKE ?";
+                String value = Build.VERSION.SDK_INT >= 29 ? "Movies/IR_Khatary/" :
+                    new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_MOVIES), "IR_Khatary").getAbsolutePath() + "/%";
+                cursor = getContentResolver().query(android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                    columns, selection, new String[]{value}, android.provider.MediaStore.Video.Media.DATE_ADDED + " DESC");
+                if (cursor != null) while (cursor.moveToNext()) {
+                    long id = cursor.getLong(0);
+                    org.json.JSONObject item = new org.json.JSONObject();
+                    item.put("name", cursor.getString(1));
+                    item.put("date", cursor.getLong(2));
+                    item.put("duration", cursor.getLong(3));
+                    item.put("uri", android.content.ContentUris.withAppendedId(
+                        android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id).toString());
+                    out.put(item);
+                }
+            } catch (Exception ignored) {
+            } finally { if (cursor != null) cursor.close(); }
+            return out.toString();
+        }
+        @android.webkit.JavascriptInterface public void openRecordedVideo(final String uriText) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try {
+                    Intent view = new Intent(Intent.ACTION_VIEW);
+                    view.setDataAndType(android.net.Uri.parse(uriText), "video/*");
+                    view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(view);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "پخش‌کننده ویدیو پیدا نشد", Toast.LENGTH_SHORT).show();
+                }
+            }});
+        }
         @android.webkit.JavascriptInterface public String appVersion() { return "2.1"; }
         @android.webkit.JavascriptInterface public void openTelegram() { runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/IR_Khatary_DNS"))); } catch (Exception ignored) {} }}); }
         @android.webkit.JavascriptInterface public void openUrl(final String url) {
