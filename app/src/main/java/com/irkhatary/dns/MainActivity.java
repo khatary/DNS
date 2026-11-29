@@ -420,9 +420,7 @@ public class MainActivity extends Activity {
                         return;
                     }
                     pendingCaptureMode = mode; pendingCaptureConfig = config;
-                    android.media.projection.MediaProjectionManager manager =
-                        (android.media.projection.MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
-                    startActivityForResult(manager.createScreenCaptureIntent(), CAPTURE_REQUEST);
+                    launchPendingCapture();
                 } catch (Exception e) {
                     Toast.makeText(MainActivity.this, "آماده‌سازی ضبط صفحه ناموفق بود: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 }
@@ -476,10 +474,21 @@ public class MainActivity extends Activity {
         if (requestCode == CAPTURE_PERMISSION_REQUEST) {
             boolean audioGranted = Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
             if (web != null) web.evaluateJavascript("window.onCapturePermissionResult(" + audioGranted + ")", null);
+            if (audioGranted && pendingCaptureConfig != null && !pendingCaptureConfig.equals("{}")) launchPendingCapture();
             return;
         }
         if (requestCode == 702 && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             if (getPreferences(MODE_PRIVATE).getBoolean("notifications_enabled", false)) showStatusNotification(false);
+        }
+    }
+
+    private void launchPendingCapture() {
+        try {
+            android.media.projection.MediaProjectionManager manager =
+                (android.media.projection.MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
+            startActivityForResult(manager.createScreenCaptureIntent(), CAPTURE_REQUEST);
+        } catch (Exception e) {
+            Toast.makeText(this, "درخواست ضبط صفحه ناموفق بود: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
