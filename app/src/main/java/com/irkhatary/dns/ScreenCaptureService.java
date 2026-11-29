@@ -180,7 +180,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         stream.changeVideoSource(new ScreenSource(this, projection));
         if ("mic".equals(audio)) stream.changeAudioSource(new MicrophoneSource(android.media.MediaRecorder.AudioSource.DEFAULT));
         else if ("both".equals(audio) && Build.VERSION.SDK_INT >= 29) stream.changeAudioSource(new MixAudioSource(projection, null, android.media.MediaRecorder.AudioSource.DEFAULT));
-        else if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) stream.changeAudioSource(new InternalAudioSource(projection));
+        else if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) stream.changeAudioSource(new InternalAudioSource(projection, new MediaProjection.Callback() {}));
         if ("hevc".equals(cfg.optString("codec", "h264"))) stream.setVideoCodec(VideoCodec.H265);
         stream.getGlInterface().setForceRender(true, fps);
         if (!stream.prepareVideo(width, height, bitrateMbps * 1000000, fps, 2, rotation))
@@ -201,7 +201,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.presence_video_online).setContentTitle("IR_Khatary Recorder")
             .setContentText(text).setOngoing(true).setOnlyAlertOnce(true).addAction(android.R.drawable.ic_media_pause, "مکث / ادامه", pause)
-            .addAction(android.R.drawable.ic_media_stop, "توقف و ذخیره", stop);
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "توقف و ذخیره", stop);
         if (pi != null) b.setContentIntent(pi);
         return b.build();
     }
