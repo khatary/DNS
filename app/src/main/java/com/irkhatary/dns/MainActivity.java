@@ -28,6 +28,10 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 701;
+    private static final int CAPTURE_REQUEST = 705;
+    private static final int CAPTURE_PERMISSION_REQUEST = 704;
+    private String pendingCaptureMode = "record";
+    private String pendingCaptureConfig = "{}";
     private WebView web;
     private boolean pageLoaded = false;
     private final ExecutorService scanner = Executors.newFixedThreadPool(3);
@@ -382,6 +386,64 @@ public class MainActivity extends Activity {
                 }});
             }});
         }
+        @android.webkit.JavascriptInterface public void requestCapturePermissions() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                java.util.ArrayList<String> needed = new java.util.ArrayList<>();
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.RECORD_AUDIO);
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.POST_NOTIFICATIONS);
+                if (!needed.isEmpty()) requestPermissions(needed.toArray(new String[0]), CAPTURE_PERMISSION_REQUEST);
+            }});
+        }
+        @android.webkit.JavascriptInterface public String startRecorder(final String config) {
+            beginScreenCapture("record", config);
+            return "pending";
+        }
+        @android.webkit.JavascriptInterface public String startLiveStream(final String server, final String key, final String config) {
+            try {
+                org.json.JSONObject obj = new org.json.JSONObject(config == null ? "{}" : config);
+                obj.put("server", server == null ? "" : server.trim());
+                obj.put("key", key == null ? "" : key.trim());
+                beginScreenCapture("stream", obj.toString());
+                return "pending";
+            } catch (Exception e) { return "Invalid stream settings"; }
+        }
+        private void beginScreenCapture(final String mode, final String config) {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try {
+                    org.json.JSONObject cfg = new org.json.JSONObject(config == null ? "{}" : config);
+                    String audio = cfg.optString("audio", "sys");
+                    if (("mic".equals(audio) || "both".equals(audio)) &&
+                        Build.VERSION.SDK_INT >= 23 &&
+                        checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                        pendingCaptureMode = mode; pendingCaptureConfig = config;
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, CAPTURE_PERMISSION_REQUEST);
+                        return;
+                    }
+                    pendingCaptureMode = mode; pendingCaptureConfig = config;
+                    android.media.projection.MediaProjectionManager manager =
+                        (android.media.projection.MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
+                    startActivityForResult(manager.createScreenCaptureIntent(), CAPTURE_REQUEST);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "آماده‌سازی ضبط صفحه ناموفق بود: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            }});
+        }
+        @android.webkit.JavascriptInterface public void stopCapture() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                Intent i = new Intent(MainActivity.this, ScreenCaptureService.class);
+                i.setAction(ScreenCaptureService.ACTION_STOP);
+                startService(i);
+            }});
+        }
+        @android.webkit.JavascriptInterface public void pauseCapture() {
+            if (ScreenCaptureService.INSTANCE != null) ScreenCaptureService.INSTANCE.pauseRecording();
+        }
+        @android.webkit.JavascriptInterface public void resumeCapture() {
+            if (ScreenCaptureService.INSTANCE != null) ScreenCaptureService.INSTANCE.resumeRecording();
+        }
+        @android.webkit.JavascriptInterface public String getCaptureState() {
+            return ScreenCaptureService.getState();
+        }
         @android.webkit.JavascriptInterface public String appVersion() { return "2.1"; }
         @android.webkit.JavascriptInterface public void openTelegram() { runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/IR_Khatary_DNS"))); } catch (Exception ignored) {} }}); }
         @android.webkit.JavascriptInterface public void openUrl(final String url) {
@@ -411,6 +473,11 @@ public class MainActivity extends Activity {
             getPreferences(MODE_PRIVATE).edit().putBoolean("notifications_enabled", granted).apply();
             if (web != null && Build.VERSION.SDK_INT >= 19) web.evaluateJavascript("document.getElementById(\'notifications\').checked=" + granted + ";localStorage.setItem(\'irk_notifications\',\'" + (granted ? "1" : "0") + "\');", null);
         }
+        if (requestCode == CAPTURE_PERMISSION_REQUEST) {
+            boolean audioGranted = Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            if (web != null) web.evaluateJavascript("window.onCapturePermissionResult(" + audioGranted + ")", null);
+            return;
+        }
         if (requestCode == 702 && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             if (getPreferences(MODE_PRIVATE).getBoolean("notifications_enabled", false)) showStatusNotification(false);
         }
@@ -427,6 +494,21 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CAPTURE_REQUEST) {
+            if (resultCode == RESULT_OK && data != null) {
+                Intent capture = new Intent(this, ScreenCaptureService.class);
+                capture.setAction(ScreenCaptureService.ACTION_START);
+                capture.putExtra(ScreenCaptureService.EXTRA_RESULT, resultCode);
+                capture.putExtra(ScreenCaptureService.EXTRA_DATA, data);
+                capture.putExtra(ScreenCaptureService.EXTRA_MODE, pendingCaptureMode);
+                capture.putExtra(ScreenCaptureService.EXTRA_CONFIG, pendingCaptureConfig);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(capture); else startService(capture);
+            } else {
+                Toast.makeText(this, "مجوز ضبط صفحه صادر نشد", Toast.LENGTH_LONG).show();
+                if (web != null) web.evaluateJavascript("window.onNativeCaptureDenied && window.onNativeCaptureDenied()", null);
+            }
+            return;
+        }
         if (requestCode == VPN_REQUEST) {
             if (resultCode == RESULT_OK) startVpn(pendingPrimary, pendingSecondary);
             else Toast.makeText(this, "برای اتصال باید مجوز VPN را تأیید کنید", Toast.LENGTH_LONG).show();
