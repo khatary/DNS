@@ -203,12 +203,13 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         boolean portrait = "port".equals(orientation) || ("auto".equals(orientation) && sh > sw);
         if ("land".equals(orientation)) portrait = false;
         int longSide = Math.max(sw, sh), shortSide = Math.min(sw, sh);
-        // UI resolution values (720/1080/1440/2160) mean the conventional
-        // landscape frame height. Convert to the corresponding long edge (16:9),
-        // then preserve the device's actual aspect ratio and never upscale.
-        int targetLongSide = requestedHeight <= 0 ? longSide :
-            Math.min(longSide, (int)Math.round(requestedHeight * 16.0 / 9.0));
-        float scale = (float) targetLongSide / (float) longSide;
+        // For portrait phones, the selected 720p/1080p value is the short
+        // edge of the encoded frame. Scale from the short edge (not the long
+        // edge); the old calculation reduced 720p to roughly 324x720 on a
+        // 720x1600 display. Preserve the full screen aspect ratio and never upscale.
+        int targetShortSide = requestedHeight <= 0 ? shortSide :
+            Math.min(shortSide, requestedHeight);
+        float scale = (float) targetShortSide / (float) shortSide;
         int width = Math.max(2, ((int)Math.round(longSide * scale)) & ~1);
         int height = Math.max(2, ((int)Math.round(shortSide * scale)) & ~1);
         int rotation = portrait ? 90 : 0;
