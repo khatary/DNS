@@ -16,6 +16,7 @@ import android.view.WindowManager;
 import androidx.core.app.NotificationCompat;
 import android.content.pm.ServiceInfo;
 import com.pedro.common.ConnectChecker;
+import com.pedro.common.VideoCodec;
 import com.pedro.encoder.input.sources.audio.AudioSource;
 import com.pedro.encoder.input.sources.audio.InternalAudioSource;
 import com.pedro.encoder.input.sources.audio.MicrophoneSource;
@@ -131,9 +132,15 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         wm.getDefaultDisplay().getRealMetrics(dm);
         int sw = Math.max(2, dm.widthPixels);
         int sh = Math.max(2, dm.heightPixels);
-        float scale = Math.min(1f, (float)requestedHeight / Math.max(sw, sh));
-        int width = Math.max(2, ((int)(sw * scale)) & ~1);
-        int height = Math.max(2, ((int)(sh * scale)) & ~1);
+        String orientation = cfg.optString("ori", "auto");
+        boolean portrait = "port".equals(orientation) || ("auto".equals(orientation) && sh > sw);
+        if ("land".equals(orientation)) portrait = false;
+        int longSide = Math.max(sw, sh);
+        int shortSide = Math.min(sw, sh);
+        float scale = Math.min(1f, (float)requestedHeight / longSide);
+        int width = Math.max(2, ((int)(longSide * scale)) & ~1);
+        int height = Math.max(2, ((int)(shortSide * scale)) & ~1);
+        int rotation = portrait ? 90 : 0;
         String audio = cfg.optString("audio", "sys");
         AudioSource audioSource;
         if ("mic".equals(audio)) audioSource = new MicrophoneSource();
@@ -142,8 +149,9 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         else if ("none".equals(audio)) audioSource = new NoAudioSource();
         else audioSource = new NoAudioSource();
         stream = new GenericStream(this, this, new ScreenSource(this, projection), audioSource);
+        if ("hevc".equals(cfg.optString("codec", "h264"))) stream.setVideoCodec(VideoCodec.H265);
         stream.getGlInterface().setForceRender(true, fps);
-        if (!stream.prepareVideo(width, height, bitrateMbps * 1000000, fps, 2, 0)) {
+        if (!stream.prepareVideo(width, height, bitrateMbps * 1000000, fps, 2, rotation)) {
             throw new IllegalStateException("This device cannot prepare the selected video encoder settings");
         }
         if (!stream.prepareAudio(44100, true, 128000, true, true)) {
