@@ -53,6 +53,8 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     public static final String ACTION_STOP = "com.irkhatary.dns.CAPTURE_STOP";
     public static final String ACTION_PAUSE = "com.irkhatary.dns.CAPTURE_PAUSE";
     public static final String ACTION_RESUME = "com.irkhatary.dns.CAPTURE_RESUME";
+    public static final String ACTION_SHOW_OVERLAY = "com.irkhatary.dns.CAPTURE_SHOW_OVERLAY";
+    public static final String ACTION_HIDE_OVERLAY = "com.irkhatary.dns.CAPTURE_HIDE_OVERLAY";
     public static final String EXTRA_RESULT = "projection_result";
     public static final String EXTRA_DATA = "projection_data";
     public static final String EXTRA_MODE = "capture_mode";
@@ -71,6 +73,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     private TextView overlayBall;
     private TextView overlayTimer;
     private TextView overlayPauseButton;
+    private TextView dismissTarget;
     private LinearLayout overlayMenu;
     private final Handler overlayHandler = new Handler(Looper.getMainLooper());
     private Runnable overlayTicker;
@@ -97,6 +100,24 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) return START_NOT_STICKY;
         String action = intent.getAction();
+        if (ACTION_SHOW_OVERLAY.equals(action)) {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIFY_ID, notification("Floating recorder controls ready"),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIFY_ID, notification("Floating recorder controls ready"));
+            }
+            showOverlay();
+            return START_STICKY;
+        }
+        if (ACTION_HIDE_OVERLAY.equals(action)) {
+            removeOverlay();
+            if (stream == null && projection == null) {
+                stopForeground(true);
+                stopSelf();
+            }
+            return START_NOT_STICKY;
+        }
         if (ACTION_STOP.equals(action)) { stopCapture(); return START_NOT_STICKY; }
         if (ACTION_PAUSE.equals(action)) { pauseRecording(); return START_NOT_STICKY; }
         if (ACTION_RESUME.equals(action)) { resumeRecording(); return START_NOT_STICKY; }
@@ -110,6 +131,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         Intent resultData = intent.getParcelableExtra(EXTRA_DATA);
         if (Build.VERSION.SDK_INT >= 29) {
             int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+            if (Build.VERSION.SDK_INT >= 34) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
             try {
                 JSONObject cfg = new JSONObject(configText == null ? "{}" : configText);
                 String audio = cfg.optString("audio", "sys");
@@ -173,9 +195,14 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         boolean portrait = "port".equals(orientation) || ("auto".equals(orientation) && sh > sw);
         if ("land".equals(orientation)) portrait = false;
         int longSide = Math.max(sw, sh), shortSide = Math.min(sw, sh);
-        float scale = requestedHeight <= 0 ? 1f : Math.min(1.5f, (float)requestedHeight / longSide);
-        int width = Math.max(2, ((int)(longSide * scale)) & ~1);
-        int height = Math.max(2, ((int)(shortSide * scale)) & ~1);
+        // UI resolution values (720/1080/1440/2160) mean the conventional
+        // landscape frame height. Convert to the corresponding long edge (16:9),
+        // then preserve the device's actual aspect ratio and never upscale.
+        int targetLongSide = requestedHeight <= 0 ? longSide :
+            Math.min(longSide, (int)Math.round(requestedHeight * 16.0 / 9.0));
+        float scale = (float) targetLongSide / (float) longSide;
+        int width = Math.max(2, ((int)Math.round(longSide * scale)) & ~1);
+        int height = Math.max(2, ((int)Math.round(shortSide * scale)) & ~1);
         int rotation = portrait ? 90 : 0;
         String audio = cfg.optString("audio", "sys");
         AudioSource audioSource;
@@ -265,7 +292,15 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
             TextView stop = overlayButton("■");
             TextView collapse = overlayButton("⌄");
             overlayPauseButton.setOnClickListener(v -> {
-                if ("paused".equals(state)) resumeRecording(); else pauseRecording();
+                if (stream == null) {
+                    Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+                    if (launch != null) {
+                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                        launch.putExtra("open_recorder", true);
+                        startActivity(launch);
+                    }
+                } else if ("paused".equals(state)) resumeRecording();
+                else pauseRecording();
             });
             stop.setOnClickListener(v -> stopCapture());
             collapse.setOnClickListener(v -> overlayMenu.setVisibility(View.GONE));
@@ -298,6 +333,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                         int dx=(int)(e.getRawX()-downX), dy=(int)(e.getRawY()-downY);
                         if (Math.abs(dx)+Math.abs(dy)>dp(7)) moved=true;
                         if (moved) {
+                            showDismissTarget();
                             lp.x=Math.max(0,startX+dx);
                             lp.y=Math.max(0,startY+dy);
                             try { windowManager.updateViewLayout(root,lp); } catch (Exception ignored) {}
@@ -305,6 +341,20 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                         return true;
                     }
                     if (e.getAction() == MotionEvent.ACTION_UP) {
+                        if (dismissTarget != null) {
+                            float cx = dmWidth() / 2f, cy = dmHeight() / 2f;
+                            boolean overTarget = Math.abs(e.getRawX() - cx) < dp(76) &&
+                                Math.abs(e.getRawY() - cy) < dp(76);
+                            removeDismissTarget();
+                            if (overTarget) {
+                                removeOverlay();
+                                if (stream == null && projection == null) {
+                                    stopForeground(true);
+                                    stopSelf();
+                                }
+                                return true;
+                            }
+                        }
                         if (!moved && overlayMenu != null) {
                             overlayMenu.setVisibility(overlayMenu.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
                         }
@@ -315,14 +365,14 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
             });
             windowManager.addView(root, lp);
             overlayView = root;
-            overlayStartedAt = SystemClock.elapsedRealtime();
+            overlayStartedAt = "recording".equals(state) || "paused".equals(state) ? SystemClock.elapsedRealtime() : 0L;
             overlayPausedAt = 0;
             overlayPausedTotal = 0;
             overlayTicker = new Runnable() {
                 @Override public void run() {
                     if (overlayTimer == null || overlayView == null) return;
                     long now = SystemClock.elapsedRealtime();
-                    long elapsed = now - overlayStartedAt - overlayPausedTotal;
+                    long elapsed = overlayStartedAt == 0L ? 0L : now - overlayStartedAt - overlayPausedTotal;
                     if (overlayPausedAt > 0) elapsed -= now - overlayPausedAt;
                     long seconds = Math.max(0, elapsed / 1000);
                     overlayTimer.setText(String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60));
@@ -339,6 +389,46 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         }
     }
 
+    private int dmWidth() {
+        android.util.DisplayMetrics d = new android.util.DisplayMetrics();
+        windowManager.getDefaultDisplay().getRealMetrics(d);
+        return d.widthPixels;
+    }
+
+    private int dmHeight() {
+        android.util.DisplayMetrics d = new android.util.DisplayMetrics();
+        windowManager.getDefaultDisplay().getRealMetrics(d);
+        return d.heightPixels;
+    }
+
+    private void showDismissTarget() {
+        if (dismissTarget != null) return;
+        dismissTarget = new TextView(this);
+        dismissTarget.setText("×");
+        dismissTarget.setTextColor(0xffffffff);
+        dismissTarget.setTextSize(36);
+        dismissTarget.setGravity(Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x99000000);
+        bg.setShape(GradientDrawable.OVAL);
+        dismissTarget.setBackground(bg);
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+            dp(76), dp(76),
+            Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE |
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT);
+        p.gravity = Gravity.CENTER;
+        try { windowManager.addView(dismissTarget, p); } catch (Exception e) { dismissTarget = null; }
+    }
+
+    private void removeDismissTarget() {
+        if (dismissTarget != null) {
+            try { windowManager.removeView(dismissTarget); } catch (Exception ignored) {}
+            dismissTarget = null;
+        }
+    }
+
     private TextView overlayButton(String text) {
         TextView v = new TextView(this);
         v.setText(text);
@@ -351,6 +441,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     }
 
     private void removeOverlay() {
+        removeDismissTarget();
         if (overlayTicker != null) overlayHandler.removeCallbacks(overlayTicker);
         overlayTicker = null;
         if (overlayView != null) try { windowManager.removeView(overlayView); } catch (Exception ignored) {}
@@ -419,10 +510,21 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         stream = null;
         try { if (projection != null) projection.stop(); } catch (Throwable ignored) {}
         projection = null;
-        removeOverlay();
         if (!state.startsWith("error:") && !"saved".equals(state)) state = "idle";
-        stopForeground(true);
-        stopSelf();
+        // Keep the floating controller alive after Stop, just like dedicated recorders.
+        // Android 14+ switches to the declared special-use foreground type because
+        // the MediaProjection session has ended.
+        if (overlayView != null && Build.VERSION.SDK_INT >= 34) {
+            try {
+                startForeground(NOTIFY_ID, notification("Floating recorder controls ready"),
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } catch (Throwable ignored) { updateNotification("Floating recorder controls ready"); }
+        } else if (overlayView != null) {
+            updateNotification("Floating recorder controls ready");
+        } else {
+            stopForeground(true);
+            stopSelf();
+        }
     }
 
     @Override public void onDestroy() {
