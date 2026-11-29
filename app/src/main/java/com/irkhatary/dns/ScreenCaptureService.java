@@ -109,11 +109,10 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
             // Re-issuing startForeground with SPECIAL_USE alone can demote the active capture.
             if (overlayView != null) return START_STICKY;
             if (stream != null) {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    startForeground(NOTIFY_ID, notification("Floating recorder controls ready"),
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION |
-                        (Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0));
-                } else startForeground(NOTIFY_ID, notification("Floating recorder controls ready"));
+                // The active capture service is already foreground with its original
+                // MediaProjection/microphone types; do not alter those types here.
+                showOverlay();
+                return START_STICKY;
             } else if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(NOTIFY_ID, notification("Floating recorder controls ready"),
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
