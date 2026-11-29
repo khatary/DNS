@@ -434,6 +434,24 @@ public class MainActivity extends Activity {
                 }
             }});
         }
+        @android.webkit.JavascriptInterface public void showRecorderOverlay() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(MainActivity.this)) {
+                    requestOverlayPermission();
+                    return;
+                }
+                Intent i = new Intent(MainActivity.this, ScreenCaptureService.class);
+                i.setAction(ScreenCaptureService.ACTION_SHOW_OVERLAY);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+            }});
+        }
+        @android.webkit.JavascriptInterface public void hideRecorderOverlay() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                Intent i = new Intent(MainActivity.this, ScreenCaptureService.class);
+                i.setAction(ScreenCaptureService.ACTION_HIDE_OVERLAY);
+                startService(i);
+            }});
+        }
         @android.webkit.JavascriptInterface public void stopCapture() {
             runOnUiThread(new Runnable() { @Override public void run() {
                 Intent i = new Intent(MainActivity.this, ScreenCaptureService.class);
