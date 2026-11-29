@@ -174,17 +174,19 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         else if ("both".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new MixAudioSource(projection, null, android.media.MediaRecorder.AudioSource.DEFAULT);
         else audioSource = new NoAudioSource();
 
-        // ScreenSource must be activated with changeVideoSource after the encoder is prepared.
-        // Constructing GenericStream directly with ScreenSource can leave its virtual display inactive.
-        stream = new GenericStream(this, this, new NoVideoSource(), audioSource);
+        // Install ScreenSource before prepareVideo. StreamBase initializes the selected
+        // source inside prepareVideo; swapping it after preparation leaves it uninitialized.
+        stream = new GenericStream(this, this, new NoVideoSource(), new NoAudioSource());
+        stream.changeVideoSource(new ScreenSource(this, projection));
+        if ("mic".equals(audio)) stream.changeAudioSource(new MicrophoneSource(android.media.MediaRecorder.AudioSource.DEFAULT));
+        else if ("both".equals(audio) && Build.VERSION.SDK_INT >= 29) stream.changeAudioSource(new MixAudioSource(projection, null, android.media.MediaRecorder.AudioSource.DEFAULT));
+        else if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) stream.changeAudioSource(new InternalAudioSource(projection));
         if ("hevc".equals(cfg.optString("codec", "h264"))) stream.setVideoCodec(VideoCodec.H265);
         stream.getGlInterface().setForceRender(true, fps);
         if (!stream.prepareVideo(width, height, bitrateMbps * 1000000, fps, 2, rotation))
             throw new IllegalStateException("Video encoder preparation failed; lower resolution or FPS and retry");
         if (!stream.prepareAudio(44100, true, 128000, true, true))
             throw new IllegalStateException("Audio encoder preparation failed");
-        stream.changeVideoSource(new ScreenSource(this, projection));
-        if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) stream.changeAudioSource(new InternalAudioSource(projection));
     }
 
     private Notification notification(String text) {
