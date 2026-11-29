@@ -646,12 +646,20 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (pageLoaded && web != null) {
-            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.refreshCaptureState){window.refreshCaptureState();}
-            if(document.getElementById('recPage') && document.getElementById('recPage').classList.contains('show') && window.recBallToggle){window.recBallToggle();}
-            if(getIntent().getBooleanExtra("open_recorder", false)){
+            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.refreshCaptureState){window.refreshCaptureState();}if(document.getElementById('recPage')&&document.getElementById('recPage').classList.contains('show')&&window.recBallToggle){window.recBallToggle();}", null);
+            if (getIntent().getBooleanExtra("open_recorder", false)) {
                 getIntent().removeExtra("open_recorder");
                 web.evaluateJavascript("if(window.openRec){window.openRec();setTimeout(function(){if(window.recToggle){window.recToggle();}},350);}", null);
-            }", null);
+            }
+        }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (pageLoaded && web != null && intent.getBooleanExtra("open_recorder", false)) {
+            intent.removeExtra("open_recorder");
+            web.evaluateJavascript("if(window.openRec){window.openRec();setTimeout(function(){if(window.recToggle){window.recToggle();}},350);}", null);
         }
     }
 
