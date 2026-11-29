@@ -487,23 +487,57 @@ public class MainActivity extends Activity {
                     item.put("name", cursor.getString(1));
                     item.put("date", cursor.getLong(2));
                     item.put("duration", cursor.getLong(3));
-                    item.put("uri", android.content.ContentUris.withAppendedId(
-                        android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id).toString());
+                    android.net.Uri videoUri = android.content.ContentUris.withAppendedId(
+                        android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id);
+                    item.put("uri", videoUri.toString());
+                    android.graphics.Bitmap thumb = null;
+                    try {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            thumb = getContentResolver().loadThumbnail(videoUri, new android.util.Size(192, 108), null);
+                        } else {
+                            thumb = android.provider.MediaStore.Video.Thumbnails.getThumbnail(
+                                getContentResolver(), id, android.provider.MediaStore.Video.Thumbnails.MINI_KIND, null);
+                        }
+                        if (thumb != null) {
+                            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                            thumb.compress(android.graphics.Bitmap.CompressFormat.JPEG, 48, bytes);
+                            item.put("thumb", android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP));
+                            thumb.recycle();
+                        }
+                    } catch (Exception ignoredThumb) {}
                     out.put(item);
                 }
             } catch (Exception ignored) {
             } finally { if (cursor != null) cursor.close(); }
             return out.toString();
         }
-        @android.webkit.JavascriptInterface public void openRecordedVideo(final String uriText) {
+        @android.webkit.JavascriptInterface public void playRecordedVideo(final String uriText) {
             runOnUiThread(new Runnable() { @Override public void run() {
                 try {
-                    Intent view = new Intent(Intent.ACTION_VIEW);
-                    view.setDataAndType(android.net.Uri.parse(uriText), "video/*");
-                    view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(view);
+                    final android.app.Dialog dialog = new android.app.Dialog(MainActivity.this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+                    android.widget.FrameLayout root = new android.widget.FrameLayout(MainActivity.this);
+                    root.setBackgroundColor(android.graphics.Color.BLACK);
+                    final android.widget.VideoView video = new android.widget.VideoView(MainActivity.this);
+                    root.addView(video, new android.widget.FrameLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+                    android.widget.MediaController controls = new android.widget.MediaController(MainActivity.this);
+                    controls.setAnchorView(video);
+                    video.setMediaController(controls);
+                    dialog.setContentView(root);
+                    dialog.show();
+                    if (dialog.getWindow() != null) dialog.getWindow().setLayout(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT);
+                    video.setVideoURI(android.net.Uri.parse(uriText));
+                    video.setOnPreparedListener(mp -> video.start());
+                    video.setOnErrorListener((mp, what, extra) -> {
+                        Toast.makeText(MainActivity.this, "پخش این ویدیو ممکن نیست", Toast.LENGTH_SHORT).show();
+                        dialog.dismiss();
+                        return true;
+                    });
                 } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "پخش‌کننده ویدیو پیدا نشد", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "باز کردن ویدیو ناموفق بود", Toast.LENGTH_SHORT).show();
                 }
             }});
         }
