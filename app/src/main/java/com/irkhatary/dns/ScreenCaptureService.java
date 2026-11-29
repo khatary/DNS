@@ -40,6 +40,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     private static final String CHANNEL = "irk_capture";
     private static final int NOTIFY_ID = 9184;
     private static volatile String state = "idle";
+    public static volatile ScreenCaptureService INSTANCE;
     private GenericStream stream;
     private MediaProjection projection;
     private String mode = "record";
@@ -49,6 +50,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
 
     @Override public void onCreate() {
         super.onCreate();
+        INSTANCE = this;
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "IR_Khatary Capture", NotificationManager.IMPORTANCE_LOW);
             channel.setDescription("Screen recording and live streaming status");
@@ -173,7 +175,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         stopSelf();
     }
 
-    @Override public void onDestroy() { stopCapture(); super.onDestroy(); }
+    @Override public void onDestroy() { stopCapture(); INSTANCE = null; super.onDestroy(); }
     @Override public IBinder onBind(Intent intent) { return null; }
 
     public void pauseRecording() { if (stream != null && stream.isRecording()) { stream.pauseRecord(); state = "paused"; updateNotification("Recording paused"); } }
