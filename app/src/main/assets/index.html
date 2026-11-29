@@ -594,7 +594,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 </style>
 <style id="recCss">
 .capture-entry{margin:0 0 2px!important}
-.recpage{position:fixed;inset:0;z-index:75;display:none;flex-direction:column;align-items:center;padding:calc(max(10px,env(safe-area-inset-top)) + 8px) 12px calc(76px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% -10%,#35206f 0,#0a0e2a 48%,#04050d 100%);color:#fff}
+.recpage{position:fixed;inset:0;z-index:75;display:none;flex-direction:column;align-items:center;padding:calc(max(10px,env(safe-area-inset-top)) + 8px) 12px calc(76px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(circle at 8% 8%,#193f76 0,transparent 32%),radial-gradient(circle at 94% 24%,#55236e 0,transparent 34%),radial-gradient(ellipse at 50% -10%,#30206d 0,#0b1534 48%,#050812 100%);color:#fff}
 .recpage.show{display:flex}
 .rec-hero{width:100%;max-width:520px;display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:12px 14px;border:1px solid #3e55a0;border-radius:18px;background:linear-gradient(115deg,#1b2358,#0b1430);box-shadow:0 8px 22px #0008}
 .rec-hero .rec-brand{flex:1;min-width:0}.rec-hero h1{margin:0;font-size:22px;font-weight:1000;direction:ltr;letter-spacing:1px;background:linear-gradient(90deg,#00e5ff,#a855ff,#2effa7);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -602,16 +602,22 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .rec-back{height:38px;min-width:40px;border-radius:11px;border:1px solid #5366b4;background:#111a3c;color:#fff;font-size:19px}
 .capture-panel{display:none;width:100%;max-width:520px;flex-direction:column;gap:10px}
 .capture-panel.show{display:flex}
-.rec-card,.stream-card,.videos-card{width:100%;padding:12px;border-radius:16px;border:1px solid #3047a0;background:linear-gradient(150deg,#111b49,#080d25);box-shadow:0 7px 18px #0007}
+.rec-card,.stream-card,.videos-card{width:100%;padding:12px;border-radius:16px;border:1px solid #405caa;background:linear-gradient(145deg,#172a55 0%,#101633 58%,#17102f 100%);box-shadow:0 8px 20px #0008,inset 0 1px #ffffff0d}
+.rec-card:nth-of-type(2){border-color:#287e9a;background:linear-gradient(130deg,#103b55,#111b3d 70%)}
+.rec-card:nth-of-type(3){border-color:#6546a8;background:linear-gradient(130deg,#30205c,#111a3d 75%)}
+.rec-card:nth-of-type(4){border-color:#9a5b34;background:linear-gradient(130deg,#50301e,#171a38 75%)}
+.rec-card:nth-of-type(5){border-color:#387d78;background:linear-gradient(130deg,#164a49,#111a3d 75%)}
+.rec-card:nth-of-type(6){border-color:#7651a7;background:linear-gradient(130deg,#35205f,#111a3d 75%)}
+.rec-extra{border-color:#b05d34!important;background:linear-gradient(125deg,#472c26,#191b3c 80%)!important}
+.rec-hint{font-size:10px;color:#b7c7f2;line-height:1.7;padding:6px 2px 0}
 .rec-card h4,.stream-card h4,.videos-card h4{margin:0 0 9px;font-size:12px;color:#cdd8ff}
 .rec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:ltr}.rec-grid.g2{grid-template-columns:repeat(2,1fr)}
 .rec-grid button{padding:9px 3px;border-radius:10px;border:1px solid #354477;background:#0b1330;color:#c4d0f5;font-weight:900;font-size:11px}
-.rec-grid button.sel{border-color:#00e5ff;background:linear-gradient(135deg,#0b3c58,#25164d);color:#fff;box-shadow:0 0 10px #00c8ff35}
+.rec-grid button.sel{border-color:#2fffe0;background:linear-gradient(135deg,#087d86,#5431a0);color:#fff;box-shadow:0 0 13px #00e5ff55}
 .rec-row{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1px solid #243574;font-size:12px}.rec-row:last-child{border:0}
 .rec-timer{font-size:42px;font-weight:1000;text-align:center;direction:ltr;letter-spacing:3px;text-shadow:0 0 18px #00c8ff66}
 .rec-info{text-align:center;font-size:11px;color:#9fb0e6;direction:ltr;margin-top:2px}
-.rec-main{width:100%;height:54px;border-radius:15px;border:1px solid #00d6ad;background:linear-gradient(120deg,#087e72,#075447);color:#fff;font-weight:1000;font-size:16px;box-shadow:0 0 20px #00e5a833}
-.rec-main.on{background:linear-gradient(120deg,#a5163e,#5d102a);border-color:#ff4b78}
+.rec-msg{padding:8px 10px;border-radius:12px;background:linear-gradient(100deg,#112a48,#28173e);border:1px solid #43548e;color:#c7d8ff!important}
 .rec-msg,.stream-status{width:100%;text-align:center;font-size:11px;margin:2px 0;color:#9fb0e6;min-height:18px;line-height:1.7}
 .rec-list{display:flex;flex-direction:column;gap:9px}
 .stream-hero{text-align:center;margin:0 0 2px}.stream-hero h2{margin:0;font-size:20px;direction:ltr;letter-spacing:1px;background:linear-gradient(90deg,#00e5ff,#a855ff);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -965,9 +971,8 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
   <div class="rec-card"><h4>کدک / Codec</h4><div class="rec-grid g2" data-k="codec"><button data-v="h264">H.264 · MP4</button><button data-v="hevc">H.265 · HEVC</button></div></div>
   <div class="rec-card"><h4>صدا / Audio</h4><div class="rec-grid" data-k="audio"><button data-v="sys">صدای بازی</button><button data-v="mic">میکروفون</button><button data-v="both">هر دو</button><button data-v="none">بی‌صدا</button></div></div>
   <div class="rec-card"><h4>جهت تصویر / Orientation</h4><div class="rec-grid" data-k="ori"><button data-v="auto">Auto</button><button data-v="land">Landscape</button><button data-v="port">Portrait</button></div></div>
-  <div class="rec-card"><div class="rec-row"><span>توپ شناور روی بازی</span><input id="recBallSw" class="switch" type="checkbox" checked onchange="recBallToggle()"></div><div class="rec-row"><span>شمارش معکوس ۳ ثانیه</span><input id="recCd" class="switch" type="checkbox" checked onchange="recSave()"></div></div>
-  <button id="recMain" class="rec-main" onclick="recToggle()">● شروع ضبط</button>
-  <div class="rec-msg" id="recMsg">برای ضبط، مجوز ضبط صفحه اندروید را تأیید کن.</div>
+  <div class="rec-card rec-extra"><div class="rec-row"><span>شمارش معکوس قبل از ضبط</span><input id="recCd" class="switch" type="checkbox" checked onchange="recSave()"></div><div class="rec-hint">برای شروع، مکث و توقف ضبط فقط از توپ شناور دوربین استفاده کن.</div></div>
+  <div class="rec-msg" id="recMsg">توپ شناور پس از ورود به این بخش فعال می‌شود.</div>
  </section>
  <section id="streamPage" class="capture-panel">
   <div class="stream-hero"><h2>LIVE STREAM</h2></div>
@@ -987,22 +992,20 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
 </div>
 <script id="recJs">
 (function(){
- var S={res:'1080',fps:'60',br:'16',codec:'h264',audio:'sys',ori:'auto'},rec=null,t0=0,tick=null,paused=false,pt=0,nativePoll=null,activeTab='record';
+ var S={res:'1080',fps:'60',br:'16',codec:'h264',audio:'sys',ori:'auto'},rec=null,t0=0,tick=null,paused=false,pt=0,nativePoll=null,activeTab='record',countdownTimer=null;
  try{var sv=JSON.parse(localStorage.getItem('irk_rec')||'{}');for(var k in sv)if(k in S)S[k]=sv[k]}catch(e){}
  function g(i){return document.getElementById(i)}
  function msg(a,c){var m=g('recMsg');if(m){m.innerText=a;m.style.color=c||'#9fb0e6'}}
  function native(n,a){try{if(window.AndroidApp&&typeof AndroidApp[n]==='function')return AndroidApp[n].apply(AndroidApp,a||[])}catch(e){}}
  function fmt(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60);s%=60;return[h,m,s].map(function(x){return(x<10?'0':'')+x}).join(':')}
  function elapsed(){return paused?pt:pt+(Date.now()-t0)/1000}
- function recSave(){try{var o={};for(var k in S)o[k]=S[k];localStorage.setItem('irk_rec',JSON.stringify(o));localStorage.setItem('irk_rec_cd',g('recCd').checked?'1':'0');localStorage.setItem('irk_rec_ball',g('recBallSw').checked?'1':'0')}catch(e){}}
+ function recSave(){try{var o={};for(var k in S)o[k]=S[k];localStorage.setItem('irk_rec',JSON.stringify(o));localStorage.setItem('irk_rec_cd',g('recCd').checked?'1':'0')}catch(e){}}
  window.recSave=recSave;
  function sync(){document.querySelectorAll('#recPanel .rec-grid').forEach(function(gr){var k=gr.getAttribute('data-k');gr.querySelectorAll('button').forEach(function(b){b.classList.toggle('sel',b.getAttribute('data-v')===S[k])})})}
  document.querySelectorAll('#recPanel .rec-grid').forEach(function(gr){gr.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||rec)return;S[gr.getAttribute('data-k')]=b.getAttribute('data-v');sync();recSave()})});
  function ui(){
   var on=!!rec,recording=on&&rec.mode!=='stream';
-  g('recMain').classList.toggle('on',recording);
-  g('recMain').innerText=recording?'■ توقف و ذخیره':'● شروع ضبط';
-  g('recInfo').innerText=recording?(paused?'PAUSED':'● RECORDING')+' · '+(S.res==='0'?'Native':(S.res==='2560'?'2K':S.res+'p'))+' · '+S.fps+' FPS · '+S.br+' Mbps':'READY · SCREEN RECORDER';
+  g('recInfo').innerText=recording?(paused?'Ⅱ PAUSED':'● RECORDING')+' · '+(S.res==='0'?'Native':(S.res==='2560'?'2K':S.res+'p'))+' · '+S.fps+' FPS · '+S.br+' Mbps':'READY · SCREEN RECORDER';
   if(!on&&tick){clearInterval(tick);tick=null}
  }
  function loop(){g('recTimer').innerText=fmt(elapsed())}
@@ -1023,10 +1026,14 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
   if(nat!=='pending'){msg(nat===undefined?'اتصال به سرویس ضبط اندروید برقرار نشد.':String(nat),'#ff667a');return}
   rec={native:1,mode:'record'};t0=Date.now();pt=0;paused=false;tick=setInterval(loop,500);watchNative();ui();msg('در انتظار تأیید پنجره ضبط صفحه اندروید…','#ffd166');
  }
- window.recToggle=function(){
-  if(rec){if(rec.mode==='record')recStop();return}
+ window.startCaptureFromFloating=function(){
+  if(rec)return;
   msg('');
-  if(g('recCd').checked){var n=3;g('recMain').innerText=n;var c=setInterval(function(){n--;if(n<=0){clearInterval(c);begin()}else{g('recMain').innerText=n}},1000)}else begin();
+  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
+  if(g('recCd').checked){
+   var n=3;msg('شروع ضبط تا '+n+' ثانیه دیگر…','#ffc36b');
+   countdownTimer=setInterval(function(){n--;if(n<=0){clearInterval(countdownTimer);countdownTimer=null;begin()}else msg('شروع ضبط تا '+n+' ثانیه دیگر…','#ffc36b')},1000);
+  }else begin();
  };
  window.recStop=function(){
   if(!rec)return;
@@ -1058,8 +1065,8 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
  window.recExit=function(){closeRec()};
  window.openRec=function(){
   g('recPage').classList.add('show');g('recPage').setAttribute('aria-hidden','false');
-  sync();try{g('recCd').checked=localStorage.getItem('irk_rec_cd')!=='0';g('recBallSw').checked=localStorage.getItem('irk_rec_ball')!=='0'}catch(e){}
-  ui();recBallToggle();setCaptureTab('record');refreshVideos();
+  sync();try{g('recCd').checked=localStorage.getItem('irk_rec_cd')!=='0'}catch(e){}
+  ui();ensureRecorderOverlay();setCaptureTab('record');refreshVideos();
  };
  window.closeRec=function(){g('recPage').classList.remove('show');g('recPage').setAttribute('aria-hidden','true');ui()};
  window.setCaptureTab=function(tab){
@@ -1068,17 +1075,13 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
   if(tab==='videos')refreshVideos();
   if(tab==='stream')streamPoll();
  };
- window.recBallToggle=function(){
-  recSave();
-  if(g('recBallSw').checked&&native('hasOverlayPermission')!==true){
+ window.ensureRecorderOverlay=function(){
+  if(native('hasOverlayPermission')!==true){
    native('requestOverlayPermission');
-   msg('برای نمایش توپ شناور روی بازی، مجوز «نمایش روی برنامه‌های دیگر» را فعال کن.','#ffd166');
-  }else if(g('recBallSw').checked){
-   native('showRecorderOverlay');
-   msg('توپ شناور آماده است؛ برای باز کردن کنترل‌ها روی آن بزن.','#9cecff');
+   msg('برای فعال شدن توپ دوربین، مجوز نمایش روی برنامه‌های دیگر را فعال کن.','#ffc36b');
   }else{
-   native('hideRecorderOverlay');
-   msg('توپ شناور خاموش شد.','#9fb0e6');
+   native('showRecorderOverlay');
+   msg('توپ دوربین آماده است؛ ضبط فقط از طریق کنترل شناور انجام می‌شود.','#8eeaff');
   }
  };
  function duration(ms){return fmt((Number(ms)||0)/1000)}
@@ -1098,7 +1101,7 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
    tx.appendChild(name);tx.appendChild(small);b.appendChild(thumb);b.appendChild(tx);b.appendChild(play);box.appendChild(b);
   });
  };
- window.addEventListener('load',function(){try{g('recCd').checked=localStorage.getItem('irk_rec_cd')!=='0';g('recBallSw').checked=localStorage.getItem('irk_rec_ball')!=='0'}catch(e){}sync();ui()});
+ window.addEventListener('load',function(){try{g('recCd').checked=localStorage.getItem('irk_rec_cd')!=='0'}catch(e){}sync();ui()});
 })();
 </script>
 <script id="streamJs">
