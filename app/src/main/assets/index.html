@@ -1056,12 +1056,23 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
   if(tick)clearInterval(tick);tick=setInterval(loop,500);watchNative();ui();return true;
  };
  window.stopCaptureSession=function(){if(rec)window.recStop();else native('stopCapture')};
+ window.refreshCaptureState=function(){
+  var st=native('getCaptureState')||'idle';
+  if(st==='recording'||st==='paused'||st==='live'||st==='connecting'){
+   if(!rec)rec={native:1,mode:(st==='live'||st==='connecting'?'stream':'record')};
+   paused=st==='paused';if(!tick){t0=Date.now();tick=setInterval(loop,500)}ui();watchNative();
+  }else if(st==='saved'){
+   rec=null;if(tick){clearInterval(tick);tick=null}ui();msg('ویدیو در گالری ذخیره شده است ✓','#2effa7');refreshVideos();
+  }else if(st==='idle'&&rec){
+   rec=null;if(tick){clearInterval(tick);tick=null}ui();refreshVideos();
+  }
+ };
  window.recExit=function(){closeRec()};
  window.openRec=function(){
   g('recPage').classList.add('show');g('recPage').setAttribute('aria-hidden','false');
   native('requestCapturePermissions');
   sync();try{g('recCd').checked=localStorage.getItem('irk_rec_cd')!=='0';g('recBallSw').checked=localStorage.getItem('irk_rec_ball')!=='0'}catch(e){}
-  ui();setCaptureTab('record');refreshVideos();
+  ui();recBallToggle();setCaptureTab('record');refreshVideos();
  };
  window.closeRec=function(){g('recPage').classList.remove('show');g('recPage').setAttribute('aria-hidden','true');ui()};
  window.setCaptureTab=function(tab){
