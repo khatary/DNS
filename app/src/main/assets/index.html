@@ -614,8 +614,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .rec-msg{max-width:430px;text-align:center;font-size:12px;margin:10px 0;color:#9fb0e6}
 .rec-list a,.rec-list video{display:block;width:100%;border-radius:12px;margin-top:8px}.rec-list a{padding:9px;text-align:center;background:#0d2a45;color:#9cecff;font-weight:bold;font-size:12px;border:1px solid #00e5ff66;text-decoration:none}
 .rec-back{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;height:44px;padding:0 16px;border-radius:13px;border:1px solid #ff3b6b99;background:linear-gradient(145deg,#4a0b25,#0b1030);color:#fff;font-weight:bold;z-index:2}
-.capture-dock{display:flex;gap:9px;flex-shrink:0;padding:8px 0 calc(8px + env(safe-area-inset-bottom));width:100%;direction:ltr}
-.capture-dock button{flex:1;height:40px;border-radius:12px;border:1px solid #ff3b6b99;background:linear-gradient(135deg,#4a102e,#171b46);color:#fff;font-weight:900;font-size:13px;box-shadow:0 3px 10px #0007}
+.capture-dock{display:flex;gap:9px;flex-shrink:0;justify-content:center;padding:8px 0 calc(8px + env(safe-area-inset-bottom));width:100%;direction:ltr}
+.capture-dock button{flex:0 0 104px;width:104px;height:36px;border-radius:12px;border:1px solid #ff3b6b99;background:linear-gradient(135deg,#4a102e,#171b46);color:#fff;font-weight:900;font-size:13px;box-shadow:0 3px 10px #0007}
 .capture-dock .stream-open{border-color:#00c8ff99;background:linear-gradient(135deg,#0b3555,#171b46)}
 .streampage{position:fixed;inset:0;z-index:76;display:none;flex-direction:column;align-items:center;padding:calc(max(10px,env(safe-area-inset-top)) + 64px) 16px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;background:radial-gradient(ellipse at 50% -10%,#063b64 0,#0a0e2a 48%,#04050d 100%);color:#fff}
 .streampage.show{display:flex}
@@ -978,13 +978,13 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
 <div class="stream-card"><h4>Platform / پلتفرم</h4><select id="streamPlatform" onchange="streamPlatformChanged()"><option value="youtube">YouTube Live</option><option value="aparat">Aparat Live</option><option value="custom">Custom RTMP</option></select><div class="hint" id="streamPlatformHint">YouTube RTMP server is prefilled. Create a live stream in YouTube Studio and paste its stream key.</div></div>
 <div class="stream-card"><h4>RTMP Server URL</h4><input id="streamServer" type="url" autocomplete="off" placeholder="rtmp://server/live"><h4>Stream Key / کلید پخش زنده</h4><input id="streamKey" type="password" autocomplete="off" placeholder="Paste your private stream key"><div class="hint">کلید پخش زنده محرمانه است؛ آن را برای کسی ارسال نکن. در برنامه ذخیره نمی‌شود.</div></div>
 <div class="stream-card"><h4>Video settings</h4><div class="stream-grid"><select id="streamRes"><option value="480">480p</option><option value="720" selected>720p</option><option value="1080">1080p</option></select><select id="streamFps"><option value="30" selected>30 FPS</option><option value="60">60 FPS</option></select><select id="streamBr"><option value="2">2 Mbps</option><option value="4">4 Mbps</option><option value="6" selected>6 Mbps</option><option value="8">8 Mbps</option><option value="10">10 Mbps</option></select><select id="streamAudio"><option value="sys" selected>Game audio</option><option value="mic">Microphone</option><option value="both">Game + Mic</option><option value="none">No audio</option></select></div><div class="hint">حداکثر 60 FPS در این نسخه؛ کیفیت واقعی به توان دستگاه و سرعت آپلود بستگی دارد. صدای داخلی بازی در اندروید 10 به بالا و در صورت پشتیبانی برنامه ضبط‌شونده در دسترس است.</div></div>
-<button id="streamStartBtn" class="stream-main" onclick="streamStart()">● شروع پخش زنده</button><div id="streamStatus" class="stream-status">READY · منتظر تنظیمات</div>
+<button id="streamStartBtn" class="stream-main">● شروع پخش زنده</button><div id="streamStatus" class="stream-status">READY · منتظر تنظیمات</div>
 </div>
 <div id="recBall" class="rec-ball" onclick="recBallTap()">🎥</div>
 <div id="recMenu" class="rec-menu"><button onclick="recStop()">⏹ توقف</button><button onclick="recPause()">⏸ مکث</button><button onclick="recExit()">✕ خروج</button><button onclick="openRec()">⚙</button></div>
 <script id="recJs">
 (function(){
-var S={res:'1080',fps:'60',br:'16',codec:'h264',audio:'sys',ori:'auto'},rec=null,chunks=[],stream=null,t0=0,tick=null,paused=false,pt=0,pstart=0,files=[];
+var S={res:'1080',fps:'60',br:'16',codec:'h264',audio:'sys',ori:'auto'},rec=null,chunks=[],stream=null,t0=0,tick=null,paused=false,pt=0,pstart=0,files=[],nativePoll=null;
 try{var sv=JSON.parse(localStorage.getItem('irk_rec')||'{}');for(var k in sv)if(k in S)S[k]=sv[k]}catch(e){}
 function g(i){return document.getElementById(i)}
 function msg(a,c){var m=g('recMsg');m.innerText=a;m.style.color=c||'#9fb0e6'}
@@ -1002,9 +1002,10 @@ window.recBallToggle=function(){var b=g('recBall');b.classList.toggle('show',g('
 window.recBallTap=function(){var m=g('recMenu'),b=g('recBall'),r=b.getBoundingClientRect();m.style.top=Math.max(60,r.top)+'px';m.style.left=Math.min(innerWidth-250,Math.max(6,r.left+62))+'px';m.classList.toggle('show')};
 (function(){var b=g('recBall'),d=null;b.addEventListener('touchstart',function(e){var t=e.touches[0];d={x:t.clientX-b.offsetLeft,y:t.clientY-b.offsetTop,m:0};b.classList.add('touch')},{passive:true});b.addEventListener('touchmove',function(e){if(!d)return;var t=e.touches[0];d.m=1;b.style.left=Math.max(0,Math.min(innerWidth-56,t.clientX-d.x))+'px';b.style.top=Math.max(0,Math.min(innerHeight-56,t.clientY-d.y))+'px';g('recMenu').classList.remove('show');e.preventDefault()},{passive:false});b.addEventListener('touchend',function(){setTimeout(function(){b.classList.remove('touch')},1800);if(d&&d.m){var l=b.offsetLeft;b.style.left=(l+28>innerWidth/2?innerWidth-60:4)+'px'}d=null})})();
 function mime(){var c=S.codec==='hevc'?['video/webm;codecs=vp9,opus','video/mp4;codecs=hvc1','video/webm;codecs=vp8,opus']:['video/mp4;codecs=avc1','video/webm;codecs=h264,opus','video/webm;codecs=vp9,opus','video/webm'];for(var i=0;i<c.length;i++)if(window.MediaRecorder&&MediaRecorder.isTypeSupported(c[i]))return c[i];return''}
+function watchNative(){if(nativePoll)clearInterval(nativePoll);var started=Date.now();nativePoll=setInterval(function(){if(!rec||!rec.native){clearInterval(nativePoll);return}var st=native('getCaptureState')||'idle';if(st.indexOf('error:')===0){clearInterval(nativePoll);rec=null;clearInterval(tick);ui();msg(st.substring(6),'#ff667a')}else if(st==='idle'&&Date.now()-started>30000){clearInterval(nativePoll);rec=null;clearInterval(tick);ui();msg('ضبط شروع نشد؛ مجوز ضبط صفحه را تأیید کن.','#ff667a')}},1000)}
 function begin(){
  var nat=native('startRecorder',[JSON.stringify(S)]);
- if(nat!==undefined){rec={native:1};t0=Date.now();pt=0;paused=false;tick=setInterval(loop,500);ui();msg('ضبط توسط سرویس برنامه انجام می‌شود ✅','#2effa7');return}
+ if(nat!==undefined){rec={native:1};t0=Date.now();pt=0;paused=false;tick=setInterval(loop,500);watchNative();ui();msg('در انتظار تأیید مجوز ضبط صفحه…','#ffd166');return}
  var md=navigator.mediaDevices;if(!md||!md.getDisplayMedia||!window.MediaRecorder){msg('این دستگاه/WebView از ضبط صفحه پشتیبانی نمی‌کند؛ بخش Native برنامه (startRecorder) لازم است.','#ff667a');return}
  var h=Number(S.res),v={frameRate:{ideal:Number(S.fps),max:Number(S.fps)}};if(h){v.height={ideal:h}}
  md.getDisplayMedia({video:v,audio:S.audio==='sys'||S.audio==='both'}).then(function(s){
@@ -1052,7 +1053,7 @@ window.addEventListener('load',function(){try{if(localStorage.getItem('irk_rec_b
   streamPoll();
  };
  window.streamStop=function(){native('stopCapture');status('idle')};
- g('streamStartBtn').addEventListener('click',function(){var s=native('getCaptureState')||'idle';if(s==='live'||s==='connecting')streamStop()});
+ g('streamStartBtn').addEventListener('click',function(){var s=native('getCaptureState')||'idle';if(s==='live'||s==='connecting')streamStop();else streamStart()});
  window.onNativeCaptureDenied=function(){status('idle');};
  window.onCapturePermissionResult=function(ok){if(!ok){g('streamStatus').innerText='برای صدای میکروفون مجوز لازم است؛ می‌توانی Game audio یا No audio را انتخاب کنی.'}};
 })();
