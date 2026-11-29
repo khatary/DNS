@@ -99,7 +99,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                 if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Cannot create recording folder");
                 String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
                 recordPath = new File(folder, "IR_Khatary_" + stamp + ".mp4").getAbsolutePath();
-                stream.startRecord(recordPath, null, RecordController.RecordTracks.ALL, new RecordController.Listener() {
+                stream.startRecord(recordPath, RecordController.RecordTracks.ALL, new RecordController.Listener() {
                     @Override public void onStatusChange(RecordController.Status status) {
                         if (status == RecordController.Status.RECORDING) {
                             ScreenCaptureService.state = "recording";
@@ -143,7 +143,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         if (!stream.prepareVideo(width, height, bitrateMbps * 1000000, fps, 2, 0)) {
             throw new IllegalStateException("This device cannot prepare the selected video encoder settings");
         }
-        if (!"none".equals(audio) && !stream.prepareAudio(44100, true, 128000, true, true)) {
+        if (!stream.prepareAudio(44100, true, 128000, true, true)) {
             throw new IllegalStateException("Audio encoder could not be prepared");
         }
     }
