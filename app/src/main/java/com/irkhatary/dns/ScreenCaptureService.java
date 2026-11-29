@@ -167,6 +167,10 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                     @Override public void onStatusChange(RecordController.Status status) {
                         if (status == RecordController.Status.RECORDING) {
                             ScreenCaptureService.state = "recording";
+                            overlayStartedAt = SystemClock.elapsedRealtime();
+                            overlayPausedAt = 0L;
+                            overlayPausedTotal = 0L;
+                            if (overlayPauseButton != null) overlayPauseButton.setText("Ⅱ");
                             updateNotification("Recording screen");
                             showOverlay();
                         }
@@ -174,6 +178,10 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                     @Override public void onNewBitrate(long bitrate) {}
                 });
                 state = "recording";
+                overlayStartedAt = SystemClock.elapsedRealtime();
+                overlayPausedAt = 0L;
+                overlayPausedTotal = 0L;
+                if (overlayPauseButton != null) overlayPauseButton.setText("Ⅱ");
                 updateNotification("Recording screen");
                 showOverlay();
             }
