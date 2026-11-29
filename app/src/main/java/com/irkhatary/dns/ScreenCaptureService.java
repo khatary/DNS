@@ -5,14 +5,25 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.os.IBinder;
+import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
 import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.core.app.NotificationCompat;
 import android.content.pm.ServiceInfo;
 import com.pedro.common.ConnectChecker;
@@ -22,11 +33,14 @@ import com.pedro.encoder.input.sources.audio.InternalAudioSource;
 import com.pedro.encoder.input.sources.audio.MicrophoneSource;
 import com.pedro.encoder.input.sources.audio.MixAudioSource;
 import com.pedro.encoder.input.sources.audio.NoAudioSource;
+import com.pedro.encoder.input.sources.video.NoVideoSource;
 import com.pedro.encoder.input.sources.video.ScreenSource;
 import com.pedro.library.generic.GenericStream;
 import com.pedro.library.base.recording.RecordController;
 import org.json.JSONObject;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.OutputStream;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -34,6 +48,8 @@ import java.util.Locale;
 public class ScreenCaptureService extends Service implements ConnectChecker {
     public static final String ACTION_START = "com.irkhatary.dns.CAPTURE_START";
     public static final String ACTION_STOP = "com.irkhatary.dns.CAPTURE_STOP";
+    public static final String ACTION_PAUSE = "com.irkhatary.dns.CAPTURE_PAUSE";
+    public static final String ACTION_RESUME = "com.irkhatary.dns.CAPTURE_RESUME";
     public static final String EXTRA_RESULT = "projection_result";
     public static final String EXTRA_DATA = "projection_data";
     public static final String EXTRA_MODE = "capture_mode";
@@ -41,30 +57,41 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     private static final String CHANNEL = "irk_capture";
     private static final int NOTIFY_ID = 9184;
     private static volatile String state = "idle";
+    private static volatile String lastSavedUri = "";
     public static volatile ScreenCaptureService INSTANCE;
     private GenericStream stream;
     private MediaProjection projection;
     private String mode = "record";
     private String recordPath = "";
+    private WindowManager windowManager;
+    private View overlayView;
+    private TextView overlayBall;
+    private LinearLayout overlayMenu;
+    private boolean stopped = false;
 
     public static String getState() { return state; }
+    public static String getLastSavedUri() { return lastSavedUri; }
 
     @Override public void onCreate() {
         super.onCreate();
         INSTANCE = this;
+        windowManager = (WindowManager)getSystemService(WINDOW_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, "IR_Khatary Capture", NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Screen recording and live streaming status");
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "IR_Khatary Recorder", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("Screen recording and live streaming controls");
             ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);
         }
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null || ACTION_STOP.equals(intent.getAction())) {
-            stopCapture();
-            return START_NOT_STICKY;
-        }
-        if (!ACTION_START.equals(intent.getAction())) return START_NOT_STICKY;
+        if (intent == null) return START_NOT_STICKY;
+        String action = intent.getAction();
+        if (ACTION_STOP.equals(action)) { stopCapture(); return START_NOT_STICKY; }
+        if (ACTION_PAUSE.equals(action)) { pauseRecording(); return START_NOT_STICKY; }
+        if (ACTION_RESUME.equals(action)) { resumeRecording(); return START_NOT_STICKY; }
+        if (!ACTION_START.equals(action)) return START_NOT_STICKY;
+
+        stopped = false;
         mode = intent.getStringExtra(EXTRA_MODE) == null ? "record" : intent.getStringExtra(EXTRA_MODE);
         state = "starting";
         String configText = intent.getStringExtra(EXTRA_CONFIG);
@@ -75,14 +102,11 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
             try {
                 JSONObject cfg = new JSONObject(configText == null ? "{}" : configText);
                 String audio = cfg.optString("audio", "sys");
-                if (("mic".equals(audio) || "both".equals(audio)) && Build.VERSION.SDK_INT >= 30) {
-                    type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-                }
+                if (("mic".equals(audio) || "both".equals(audio)) && Build.VERSION.SDK_INT >= 30) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
             } catch (Exception ignored) {}
-            startForeground(NOTIFY_ID, notification("Preparing capture"), type);
-        } else {
-            startForeground(NOTIFY_ID, notification("Preparing capture"));
-        }
+            startForeground(NOTIFY_ID, notification("Preparing screen capture"), type);
+        } else startForeground(NOTIFY_ID, notification("Preparing screen capture"));
+
         try {
             if (resultData == null) throw new IllegalArgumentException("Screen-capture permission data is missing");
             MediaProjectionManager manager = (MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
@@ -99,21 +123,25 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                 state = "connecting";
                 updateNotification("Connecting to live platform");
             } else {
-                File folder = new File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), "IR_Khatary");
-                if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Cannot create recording folder");
+                File base = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+                if (base == null) throw new IllegalStateException("Movie storage is unavailable");
+                File folder = new File(base, "IR_Khatary");
+                if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Cannot create temporary recording folder");
                 String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
                 recordPath = new File(folder, "IR_Khatary_" + stamp + ".mp4").getAbsolutePath();
                 stream.startRecord(recordPath, "none".equals(cfg.optString("audio", "sys")) ? RecordController.RecordTracks.VIDEO : RecordController.RecordTracks.ALL, new RecordController.Listener() {
                     @Override public void onStatusChange(RecordController.Status status) {
                         if (status == RecordController.Status.RECORDING) {
                             ScreenCaptureService.state = "recording";
-                            updateNotification("Screen recording is active");
+                            updateNotification("Recording screen");
+                            showOverlay();
                         }
                     }
                     @Override public void onNewBitrate(long bitrate) {}
                 });
                 state = "recording";
-                updateNotification("Screen recording is active");
+                updateNotification("Recording screen");
+                showOverlay();
             }
         } catch (Throwable e) {
             state = "error:" + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
@@ -128,15 +156,12 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         int fps = Math.max(15, Math.min(60, cfg.optInt("fps", 30)));
         int bitrateMbps = Math.max(2, Math.min(20, cfg.optInt("br", 6)));
         DisplayMetrics dm = new DisplayMetrics();
-        WindowManager wm = (WindowManager)getSystemService(WINDOW_SERVICE);
-        wm.getDefaultDisplay().getRealMetrics(dm);
-        int sw = Math.max(2, dm.widthPixels);
-        int sh = Math.max(2, dm.heightPixels);
+        windowManager.getDefaultDisplay().getRealMetrics(dm);
+        int sw = Math.max(2, dm.widthPixels), sh = Math.max(2, dm.heightPixels);
         String orientation = cfg.optString("ori", "auto");
         boolean portrait = "port".equals(orientation) || ("auto".equals(orientation) && sh > sw);
         if ("land".equals(orientation)) portrait = false;
-        int longSide = Math.max(sw, sh);
-        int shortSide = Math.min(sw, sh);
+        int longSide = Math.max(sw, sh), shortSide = Math.min(sw, sh);
         float scale = Math.min(1f, (float)requestedHeight / longSide);
         int width = Math.max(2, ((int)(longSide * scale)) & ~1);
         int height = Math.max(2, ((int)(shortSide * scale)) & ~1);
@@ -145,27 +170,34 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         AudioSource audioSource;
         if ("mic".equals(audio)) audioSource = new MicrophoneSource(android.media.MediaRecorder.AudioSource.DEFAULT);
         else if ("both".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new MixAudioSource(projection, null, android.media.MediaRecorder.AudioSource.DEFAULT);
-        else if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new InternalAudioSource(projection, null);
-        else if ("none".equals(audio)) audioSource = new NoAudioSource();
         else audioSource = new NoAudioSource();
-        stream = new GenericStream(this, this, new ScreenSource(this, projection), audioSource);
+
+        // ScreenSource must be activated with changeVideoSource after the encoder is prepared.
+        // Constructing GenericStream directly with ScreenSource can leave its virtual display inactive.
+        stream = new GenericStream(this, this, new NoVideoSource(), audioSource);
         if ("hevc".equals(cfg.optString("codec", "h264"))) stream.setVideoCodec(VideoCodec.H265);
         stream.getGlInterface().setForceRender(true, fps);
-        if (!stream.prepareVideo(width, height, bitrateMbps * 1000000, fps, 2, rotation)) {
-            throw new IllegalStateException("This device cannot prepare the selected video encoder settings");
-        }
-        if (!stream.prepareAudio(44100, true, 128000, true, true)) {
-            throw new IllegalStateException("Audio encoder could not be prepared");
-        }
+        if (!stream.prepareVideo(width, height, bitrateMbps * 1000000, fps, 2, rotation))
+            throw new IllegalStateException("Video encoder preparation failed; lower resolution or FPS and retry");
+        if (!stream.prepareAudio(44100, true, 128000, true, true))
+            throw new IllegalStateException("Audio encoder preparation failed");
+        stream.changeVideoSource(new ScreenSource(this, projection));
+        if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) stream.changeAudioSource(new InternalAudioSource(projection));
     }
 
     private Notification notification(String text) {
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         PendingIntent pi = open == null ? null : PendingIntent.getActivity(this, 0, open,
             (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0) | PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent pauseIntent = new Intent(this, ScreenCaptureService.class).setAction("paused".equals(state) ? ACTION_RESUME : ACTION_PAUSE);
+        Intent stopIntent = new Intent(this, ScreenCaptureService.class).setAction(ACTION_STOP);
+        int flags = (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0) | PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent pause = PendingIntent.getService(this, 9185, pauseIntent, flags);
+        PendingIntent stop = PendingIntent.getService(this, 9186, stopIntent, flags);
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.presence_video_online).setContentTitle("IR_Khatary")
-            .setContentText(text).setOngoing(true).setOnlyAlertOnce(true);
+            .setSmallIcon(android.R.drawable.presence_video_online).setContentTitle("IR_Khatary Recorder")
+            .setContentText(text).setOngoing(true).setOnlyAlertOnce(true).addAction(android.R.drawable.ic_media_pause, "مکث / ادامه", pause)
+            .addAction(android.R.drawable.ic_media_stop, "توقف و ذخیره", stop);
         if (pi != null) b.setContentIntent(pi);
         return b.build();
     }
@@ -174,26 +206,146 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFY_ID, notification(text));
     }
 
+    private void showOverlay() {
+        if (overlayView != null || Build.VERSION.SDK_INT < 23 || !Settings.canDrawOverlays(this)) return;
+        try {
+            LinearLayout root = new LinearLayout(this);
+            root.setGravity(Gravity.CENTER_VERTICAL);
+            root.setOrientation(LinearLayout.HORIZONTAL);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xee101832); bg.setCornerRadius(48); bg.setStroke(2, 0xffff3b6b);
+            root.setBackground(bg); root.setPadding(8, 6, 8, 6);
+            overlayBall = new TextView(this);
+            overlayBall.setText("●"); overlayBall.setTextColor(0xffff3b6b); overlayBall.setTextSize(24);
+            overlayBall.setGravity(Gravity.CENTER); overlayBall.setPadding(8, 2, 8, 2);
+            overlayMenu = new LinearLayout(this); overlayMenu.setGravity(Gravity.CENTER); overlayMenu.setOrientation(LinearLayout.HORIZONTAL);
+            TextView pause = overlayButton("Ⅱ");
+            TextView stop = overlayButton("■");
+            TextView close = overlayButton("×");
+            pause.setOnClickListener(v -> { if ("paused".equals(state)) resumeRecording(); else pauseRecording(); });
+            stop.setOnClickListener(v -> stopCapture());
+            close.setOnClickListener(v -> removeOverlay());
+            overlayMenu.addView(pause); overlayMenu.addView(stop); overlayMenu.addView(close);
+            overlayMenu.setVisibility(View.GONE);
+            root.addView(overlayBall); root.addView(overlayMenu);
+            final WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.TOP | Gravity.LEFT; lp.x = 8; lp.y = 360;
+            overlayBall.setOnTouchListener(new View.OnTouchListener() {
+                float downX, downY; int startX, startY; boolean moved;
+                @Override public boolean onTouch(View v, MotionEvent e) {
+                    if (e.getAction() == MotionEvent.ACTION_DOWN) { downX=e.getRawX(); downY=e.getRawY(); startX=lp.x; startY=lp.y; moved=false; return true; }
+                    if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                        int dx=(int)(e.getRawX()-downX), dy=(int)(e.getRawY()-downY);
+                        if (Math.abs(dx)+Math.abs(dy)>8) moved=true;
+                        lp.x=Math.max(0,startX+dx); lp.y=Math.max(0,startY+dy);
+                        try { windowManager.updateViewLayout(root,lp); } catch (Exception ignored) {}
+                        return true;
+                    }
+                    if (e.getAction() == MotionEvent.ACTION_UP) { if (!moved) overlayMenu.setVisibility(overlayMenu.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE); return true; }
+                    return true;
+                }
+            });
+            windowManager.addView(root, lp); overlayView = root;
+        } catch (Throwable ignored) { overlayView = null; }
+    }
+
+    private TextView overlayButton(String text) {
+        TextView v = new TextView(this); v.setText(text); v.setTextColor(0xffffffff); v.setTextSize(18);
+        v.setGravity(Gravity.CENTER); v.setPadding(10, 4, 10, 4); return v;
+    }
+
+    private void removeOverlay() {
+        if (overlayView != null) try { windowManager.removeView(overlayView); } catch (Exception ignored) {}
+        overlayView = null; overlayBall = null; overlayMenu = null;
+    }
+
+    private void publishRecording() throws Exception {
+        File source = new File(recordPath);
+        if (!source.exists() || source.length() < 1024) throw new IllegalStateException("Recording file was not created or is empty");
+        String name = source.getName();
+        if (Build.VERSION.SDK_INT >= 29) {
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+            values.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
+            values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/IR_Khatary");
+            values.put(MediaStore.Video.Media.IS_PENDING, 1);
+            Uri uri = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new IllegalStateException("Could not create a Gallery video entry");
+            try (FileInputStream in = new FileInputStream(source); OutputStream out = getContentResolver().openOutputStream(uri)) {
+                if (out == null) throw new IllegalStateException("Could not open Gallery output");
+                byte[] buffer = new byte[64 * 1024]; int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+                out.flush();
+            } catch (Exception e) {
+                getContentResolver().delete(uri, null, null); throw e;
+            }
+            ContentValues ready = new ContentValues(); ready.put(MediaStore.Video.Media.IS_PENDING, 0);
+            getContentResolver().update(uri, ready, null, null);
+            lastSavedUri = uri.toString();
+        } else {
+            File publicDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "IR_Khatary");
+            if (!publicDir.exists() && !publicDir.mkdirs()) throw new IllegalStateException("Cannot create public Movies folder");
+            File dest = new File(publicDir, name);
+            try (FileInputStream in = new FileInputStream(source); java.io.FileOutputStream out = new java.io.FileOutputStream(dest)) {
+                byte[] buffer = new byte[64 * 1024]; int n; while ((n=in.read(buffer))!=-1) out.write(buffer,0,n); out.flush();
+            }
+            android.media.MediaScannerConnection.scanFile(this, new String[]{dest.getAbsolutePath()}, new String[]{"video/mp4"}, null);
+            lastSavedUri = Uri.fromFile(dest).toString();
+        }
+        source.delete();
+    }
+
     private void stopCapture() {
-        try { if (stream != null) { if (stream.isStreaming()) stream.stopStream(); if (stream.isRecording()) stream.stopRecord(); stream.release(); } } catch (Throwable ignored) {}
+        if (stopped) return;
+        stopped = true;
+        boolean wasRecording = stream != null && stream.isRecording();
+        try {
+            if (stream != null) {
+                if (wasRecording) {
+                    stream.stopRecord();
+                    if ("record".equals(mode)) {
+                        publishRecording();
+                        state = "saved";
+                    }
+                }
+                if (stream.isStreaming()) stream.stopStream();
+                stream.release();
+            }
+        } catch (Throwable e) {
+            state = "error:" + (e.getMessage() == null ? "Could not finalize recording" : e.getMessage());
+        }
         stream = null;
         try { if (projection != null) projection.stop(); } catch (Throwable ignored) {}
         projection = null;
-        if (!state.startsWith("error:")) state = "idle";
+        removeOverlay();
+        if (!state.startsWith("error:") && !"saved".equals(state)) state = "idle";
         stopForeground(true);
         stopSelf();
     }
 
-    @Override public void onDestroy() { stopCapture(); INSTANCE = null; super.onDestroy(); }
+    @Override public void onDestroy() {
+        if (!stopped) stopCapture();
+        removeOverlay();
+        INSTANCE = null;
+        super.onDestroy();
+    }
     @Override public IBinder onBind(Intent intent) { return null; }
 
-    public void pauseRecording() { if (stream != null && stream.isRecording()) { stream.pauseRecord(); state = "paused"; updateNotification("Recording paused"); } }
-    public void resumeRecording() { if (stream != null && stream.isRecording()) { stream.resumeRecord(); state = "recording"; updateNotification("Screen recording is active"); } }
+    public void pauseRecording() {
+        if (stream != null && stream.isRecording()) { stream.pauseRecord(); state = "paused"; updateNotification("Recording paused"); }
+    }
+    public void resumeRecording() {
+        if (stream != null && stream.isRecording()) { stream.resumeRecord(); state = "recording"; updateNotification("Recording screen"); }
+    }
 
-    @Override public void onConnectionStarted(String url) { state = "connecting"; updateNotification("Connecting to live platform"); }
-    @Override public void onConnectionSuccess() { state = "live"; updateNotification("LIVE · Streaming"); }
+    @Override public void onConnectionStarted(String url) { state = "connecting"; updateNotification("Connecting to live platform"); showOverlay(); }
+    @Override public void onConnectionSuccess() { state = "live"; updateNotification("LIVE · Streaming"); showOverlay(); }
     @Override public void onConnectionFailed(String reason) { state = "error:" + reason; stopCapture(); }
-    @Override public void onDisconnect() { state = "idle"; }
+    @Override public void onDisconnect() { if (!stopped) state = "idle"; }
     @Override public void onAuthError() { state = "error:Stream key rejected"; stopCapture(); }
     @Override public void onAuthSuccess() {}
     @Override public void onNewBitrate(long bitrate) {}
