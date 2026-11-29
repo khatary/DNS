@@ -68,6 +68,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     private TextView overlayBall;
     private LinearLayout overlayMenu;
     private boolean stopped = false;
+    private boolean overlayEnabled = true;
 
     public static String getState() { return state; }
     public static String getLastSavedUri() { return lastSavedUri; }
@@ -113,6 +114,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
             projection = manager.getMediaProjection(resultCode, resultData);
             if (projection == null) throw new IllegalStateException("Android did not grant screen capture");
             JSONObject cfg = new JSONObject(configText == null ? "{}" : configText);
+            overlayEnabled = cfg.optBoolean("overlay", true);
             prepare(cfg);
             if ("stream".equals(mode)) {
                 String server = cfg.optString("server", "").trim();
@@ -207,7 +209,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
     }
 
     private void showOverlay() {
-        if (overlayView != null || Build.VERSION.SDK_INT < 23 || !Settings.canDrawOverlays(this)) return;
+        if (!overlayEnabled || overlayView != null || Build.VERSION.SDK_INT < 23 || !Settings.canDrawOverlays(this)) return;
         try {
             LinearLayout root = new LinearLayout(this);
             root.setGravity(Gravity.CENTER_VERTICAL);
