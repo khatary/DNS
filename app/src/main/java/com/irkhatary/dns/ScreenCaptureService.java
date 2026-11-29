@@ -65,6 +65,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         }
         if (!ACTION_START.equals(intent.getAction())) return START_NOT_STICKY;
         mode = intent.getStringExtra(EXTRA_MODE) == null ? "record" : intent.getStringExtra(EXTRA_MODE);
+        state = "starting";
         String configText = intent.getStringExtra(EXTRA_CONFIG);
         int resultCode = intent.getIntExtra(EXTRA_RESULT, 0);
         Intent resultData = intent.getParcelableExtra(EXTRA_DATA);
@@ -127,7 +128,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         int bitrateMbps = Math.max(2, Math.min(20, cfg.optInt("br", 6)));
         DisplayMetrics dm = new DisplayMetrics();
         WindowManager wm = (WindowManager)getSystemService(WINDOW_SERVICE);
-        if (Build.VERSION.SDK_INT >= 30) getDisplay().getRealMetrics(dm); else wm.getDefaultDisplay().getRealMetrics(dm);
+        wm.getDefaultDisplay().getRealMetrics(dm);
         int sw = Math.max(2, dm.widthPixels);
         int sh = Math.max(2, dm.heightPixels);
         float scale = Math.min(1f, (float)requestedHeight / Math.max(sw, sh));
