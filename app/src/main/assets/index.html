@@ -1070,7 +1070,6 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
  window.recExit=function(){closeRec()};
  window.openRec=function(){
   g('recPage').classList.add('show');g('recPage').setAttribute('aria-hidden','false');
-  native('requestCapturePermissions');
   sync();try{g('recCd').checked=localStorage.getItem('irk_rec_cd')!=='0';g('recBallSw').checked=localStorage.getItem('irk_rec_ball')!=='0'}catch(e){}
   ui();recBallToggle();setCaptureTab('record');refreshVideos();
  };
