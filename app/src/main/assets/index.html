@@ -1070,8 +1070,16 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
  };
  window.recBallToggle=function(){
   recSave();
-  if(g('recBallSw').checked&&native('hasOverlayPermission')!==true){native('requestOverlayPermission');msg('برای نمایش توپ شناور روی بازی، مجوز «نمایش روی برنامه‌های دیگر» را فعال کن.','#ffd166')}
-  else msg('کنترل شناور هنگام شروع ضبط روی بازی نمایش داده می‌شود.','#9cecff');
+  if(g('recBallSw').checked&&native('hasOverlayPermission')!==true){
+   native('requestOverlayPermission');
+   msg('برای نمایش توپ شناور روی بازی، مجوز «نمایش روی برنامه‌های دیگر» را فعال کن.','#ffd166');
+  }else if(g('recBallSw').checked){
+   native('showRecorderOverlay');
+   msg('توپ شناور آماده است؛ برای باز کردن کنترل‌ها روی آن بزن.','#9cecff');
+  }else{
+   native('hideRecorderOverlay');
+   msg('توپ شناور خاموش شد.','#9fb0e6');
+  }
  };
  function duration(ms){return fmt((Number(ms)||0)/1000)}
  window.refreshVideos=function(){
