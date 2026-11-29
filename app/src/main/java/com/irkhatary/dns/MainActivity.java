@@ -81,6 +81,10 @@ public class MainActivity extends Activity {
                 super.onPageFinished(view, url);
                 pageLoaded = true;
                 view.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}", null);
+                if (getIntent().getBooleanExtra("open_recorder", false)) {
+                    getIntent().removeExtra("open_recorder");
+                    view.evaluateJavascript("if(window.openRec){window.openRec();setTimeout(function(){if(window.recToggle){window.recToggle();}},350);}", null);
+                }
             }
         });
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
