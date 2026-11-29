@@ -436,7 +436,7 @@ public class MainActivity extends Activity {
         }
         @android.webkit.JavascriptInterface public void showRecorderOverlay() {
             runOnUiThread(new Runnable() { @Override public void run() {
-                if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(MainActivity.this)) {
+                if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(MainActivity.this)) {
                     requestOverlayPermission();
                     return;
                 }
@@ -646,7 +646,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (pageLoaded && web != null) {
-            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.refreshCaptureState){window.refreshCaptureState();}", null);
+            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.refreshCaptureState){window.refreshCaptureState();}if(window.recBallToggle){window.recBallToggle();}", null);
         }
     }
 
