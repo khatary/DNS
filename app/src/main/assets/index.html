@@ -1005,7 +1005,7 @@ function mime(){var c=S.codec==='hevc'?['video/webm;codecs=vp9,opus','video/mp4;
 function watchNative(){if(nativePoll)clearInterval(nativePoll);var started=Date.now();nativePoll=setInterval(function(){if(!rec||!rec.native){clearInterval(nativePoll);return}var st=native('getCaptureState')||'idle';if(st.indexOf('error:')===0){clearInterval(nativePoll);rec=null;clearInterval(tick);ui();msg(st.substring(6),'#ff667a')}else if(st==='idle'&&Date.now()-started>30000){clearInterval(nativePoll);rec=null;clearInterval(tick);ui();msg('ضبط شروع نشد؛ مجوز ضبط صفحه را تأیید کن.','#ff667a')}},1000)}
 function begin(){
  var nat=native('startRecorder',[JSON.stringify(S)]);
- if(nat!==undefined){rec={native:1};t0=Date.now();pt=0;paused=false;tick=setInterval(loop,500);watchNative();ui();msg('در انتظار تأیید مجوز ضبط صفحه…','#ffd166');return}
+ if(nat!==undefined){if(nat!=='pending'){msg(String(nat),'#ff667a');return}rec={native:1};t0=Date.now();pt=0;paused=false;tick=setInterval(loop,500);watchNative();ui();msg('در انتظار تأیید مجوز ضبط صفحه…','#ffd166');return}
  var md=navigator.mediaDevices;if(!md||!md.getDisplayMedia||!window.MediaRecorder){msg('این دستگاه/WebView از ضبط صفحه پشتیبانی نمی‌کند؛ بخش Native برنامه (startRecorder) لازم است.','#ff667a');return}
  var h=Number(S.res),v={frameRate:{ideal:Number(S.fps),max:Number(S.fps)}};if(h){v.height={ideal:h}}
  md.getDisplayMedia({video:v,audio:S.audio==='sys'||S.audio==='both'}).then(function(s){
