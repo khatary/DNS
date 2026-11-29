@@ -1020,7 +1020,7 @@ setInterval(function(){if(connected&&!scanRunning){try{AndroidApp.scanDns(server
    if(st==='recording'||st==='live'||st==='connecting'||st==='paused'){if(st==='paused')paused=true;else if(st==='recording')paused=false;ui()}
   },700);
  }
- function config(){var o={};for(var k in S)o[k]=S[k];o.res=Number(S.res)||0;o.fps=Number(S.fps);o.br=Number(S.br);o.overlay=g('recBallSw').checked;return o}
+ function config(){var o={};for(var k in S)o[k]=S[k];o.res=Number(S.res)||0;o.fps=Number(S.fps);o.br=Number(S.br);o.overlay=true;return o}
  function begin(){
   var nat=native('startRecorder',[JSON.stringify(config())]);
   if(nat!=='pending'){msg(nat===undefined?'اتصال به سرویس ضبط اندروید برقرار نشد.':String(nat),'#ff667a');return}
