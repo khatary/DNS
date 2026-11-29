@@ -508,6 +508,9 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
             state = "error:" + (e.getMessage() == null ? "Could not finalize recording" : e.getMessage());
         }
         stream = null;
+        overlayStartedAt = 0L;
+        if (overlayTimer != null) overlayTimer.setText("00:00");
+        if (overlayPauseButton != null) overlayPauseButton.setText("●");
         try { if (projection != null) projection.stop(); } catch (Throwable ignored) {}
         projection = null;
         if (!state.startsWith("error:") && !"saved".equals(state)) state = "idle";
