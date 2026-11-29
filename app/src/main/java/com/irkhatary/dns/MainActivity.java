@@ -388,6 +388,8 @@ public class MainActivity extends Activity {
         }
         @android.webkit.JavascriptInterface public void requestCapturePermissions() {
             runOnUiThread(new Runnable() { @Override public void run() {
+                pendingCaptureConfig = "{}";
+                pendingCaptureMode = "record";
                 java.util.ArrayList<String> needed = new java.util.ArrayList<>();
                 if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.RECORD_AUDIO);
                 if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) needed.add(Manifest.permission.POST_NOTIFICATIONS);
@@ -481,6 +483,7 @@ public class MainActivity extends Activity {
             boolean audioGranted = Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
             if (web != null) web.evaluateJavascript("window.onCapturePermissionResult(" + audioGranted + ")", null);
             if (audioGranted && pendingCaptureConfig != null && !pendingCaptureConfig.equals("{}")) launchPendingCapture();
+            else pendingCaptureConfig = "{}";
             return;
         }
         if (requestCode == 702 && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
@@ -517,8 +520,10 @@ public class MainActivity extends Activity {
                 capture.putExtra(ScreenCaptureService.EXTRA_DATA, data);
                 capture.putExtra(ScreenCaptureService.EXTRA_MODE, pendingCaptureMode);
                 capture.putExtra(ScreenCaptureService.EXTRA_CONFIG, pendingCaptureConfig);
+                pendingCaptureConfig = "{}";
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(capture); else startService(capture);
             } else {
+                pendingCaptureConfig = "{}";
                 Toast.makeText(this, "مجوز ضبط صفحه صادر نشد", Toast.LENGTH_LONG).show();
                 if (web != null) web.evaluateJavascript("window.onNativeCaptureDenied && window.onNativeCaptureDenied()", null);
             }
