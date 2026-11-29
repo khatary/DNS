@@ -143,9 +143,9 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         int rotation = portrait ? 90 : 0;
         String audio = cfg.optString("audio", "sys");
         AudioSource audioSource;
-        if ("mic".equals(audio)) audioSource = new MicrophoneSource();
-        else if ("both".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new MixAudioSource(projection);
-        else if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new InternalAudioSource(projection);
+        if ("mic".equals(audio)) audioSource = new MicrophoneSource(android.media.MediaRecorder.AudioSource.DEFAULT);
+        else if ("both".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new MixAudioSource(projection, null, android.media.MediaRecorder.AudioSource.DEFAULT);
+        else if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new InternalAudioSource(projection, null);
         else if ("none".equals(audio)) audioSource = new NoAudioSource();
         else audioSource = new NoAudioSource();
         stream = new GenericStream(this, this, new ScreenSource(this, projection), audioSource);
