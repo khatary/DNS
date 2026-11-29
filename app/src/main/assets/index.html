@@ -1028,7 +1028,7 @@ window.addEventListener('load',function(){try{if(localStorage.getItem('irk_rec_b
  function native(n,args){try{if(window.AndroidApp&&typeof AndroidApp[n]==='function')return AndroidApp[n].apply(AndroidApp,args||[])}catch(e){}}
  window.streamPlatformChanged=function(){
   var p=g('streamPlatform').value;
-  if(p==='youtube'){g('streamServer').value='rtmp://a.rtmp.youtube.com/live2';g('streamPlatformHint').innerText='YouTube Studio → Go Live → Stream: copy your private stream key here.'}
+  if(p==='youtube'){g('streamServer').value='rtmps://a.rtmps.youtube.com:443/live2';g('streamPlatformHint').innerText='YouTube Studio → Go Live → Stream: copy your private stream key here.'}
   else if(p==='aparat'){g('streamServer').value='';g('streamPlatformHint').innerText='آدرس RTMP و کلید پخش را از پنل پخش زنده آپارات بردار و در دو کادر وارد کن؛ آدرس سرور از طرف برنامه حدس زده نمی‌شود.'}
   else {g('streamServer').value='';g('streamPlatformHint').innerText='Enter the RTMP/RTMPS server URL and stream key supplied by your platform.'}
  };
