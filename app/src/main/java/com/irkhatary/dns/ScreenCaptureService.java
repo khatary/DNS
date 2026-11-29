@@ -101,7 +101,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
                 if (!folder.exists() && !folder.mkdirs()) throw new IllegalStateException("Cannot create recording folder");
                 String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
                 recordPath = new File(folder, "IR_Khatary_" + stamp + ".mp4").getAbsolutePath();
-                stream.startRecord(recordPath, RecordController.RecordTracks.ALL, new RecordController.Listener() {
+                stream.startRecord(recordPath, "none".equals(cfg.optString("audio", "sys")) ? RecordController.RecordTracks.VIDEO : RecordController.RecordTracks.ALL, new RecordController.Listener() {
                     @Override public void onStatusChange(RecordController.Status status) {
                         if (status == RecordController.Status.RECORDING) {
                             ScreenCaptureService.state = "recording";
@@ -139,7 +139,7 @@ public class ScreenCaptureService extends Service implements ConnectChecker {
         else if ("both".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new MixAudioSource(projection);
         else if ("sys".equals(audio) && Build.VERSION.SDK_INT >= 29) audioSource = new InternalAudioSource(projection);
         else if ("none".equals(audio)) audioSource = new NoAudioSource();
-        else audioSource = new MicrophoneSource();
+        else audioSource = new NoAudioSource();
         stream = new GenericStream(this, this, new ScreenSource(this, projection), audioSource);
         stream.getGlInterface().setForceRender(true, fps);
         if (!stream.prepareVideo(width, height, bitrateMbps * 1000000, fps, 2, 0)) {
