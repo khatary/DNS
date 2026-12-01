@@ -703,12 +703,9 @@ function gfxCall(n,a){try{if(window.AndroidApp&&typeof AndroidApp[n]==='function
 var selectedGfxFps=7;
 function gfxSelectFps(level){
  selectedGfxFps=7;
- var group=document.querySelector('.gfx-choice[data-target="gfxFps"]');
- if(group){
-  group.querySelectorAll('button[data-value]').forEach(function(btn){
-   btn.classList.toggle('selected',btn.getAttribute('data-value')==='120');
-  });
- }
+ document.querySelectorAll('.gfx-choice button[data-value]').forEach(function(btn){
+  btn.classList.toggle('selected',btn.getAttribute('data-value')==='120');
+ });
  try{localStorage.setItem('irkhatary_gfx_fps','7')}catch(e){}
 }
 function gfxSyncChoiceGroups(){
