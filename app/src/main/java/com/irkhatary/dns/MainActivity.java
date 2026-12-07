@@ -356,18 +356,33 @@ public class MainActivity extends Activity {
                 DatagramSocket socket = null;
                 try {
                     InetAddress server = InetAddress.getByName(address);
-                    byte[] q = new byte[] {
-                        0x49,0x52, 0x01,0x00, 0x00,0x01, 0x00,0x00, 0x00,0x00, 0x00,0x00,
-                        0x07,'e','x','a','m','p','l','e',0x03,'c','o','m',0x00, 0x00,0x01, 0x00,0x01
-                    };
+                    java.io.ByteArrayOutputStream queryOut = new java.io.ByteArrayOutputStream();
+                    queryOut.write(0x49); queryOut.write(0x52);
+                    queryOut.write(0x01); queryOut.write(0x00);
+                    queryOut.write(0x00); queryOut.write(0x01);
+                    queryOut.write(new byte[] {0,0,0,0,0,0});
+                    String[] labels = "pubgmobile.com".split("\\.");
+                    for (String label : labels) {
+                        byte[] part = label.getBytes("US-ASCII");
+                        queryOut.write(part.length);
+                        queryOut.write(part, 0, part.length);
+                    }
+                    queryOut.write(0);
+                    queryOut.write(0); queryOut.write(1);
+                    queryOut.write(0); queryOut.write(1);
+                    byte[] q = queryOut.toByteArray();
                     socket = new DatagramSocket();
-                    socket.setSoTimeout(900);
-                    socket.send(new DatagramPacket(q, q.length, server, 53));
-                    byte[] answer = new byte[1500];
+                    socket.setSoTimeout(1200);
+                    socket.connect(server, 53);
+                    socket.send(new DatagramPacket(q, q.length));
+                    byte[] answer = new byte[2048];
                     DatagramPacket reply = new DatagramPacket(answer, answer.length);
                     socket.receive(reply);
-                    if (reply.getLength() >= 12 && answer[0] == 0x49 && answer[1] == 0x52
-                            && (answer[2] & 0x80) != 0) {
+                    if (reply.getLength() >= 12 && reply.getPort() == 53
+                            && answer[0] == 0x49 && answer[1] == 0x52
+                            && (answer[2] & 0x80) != 0
+                            && (answer[3] & 0x0f) == 0
+                            && (((answer[6] & 0xff) << 8) | (answer[7] & 0xff)) > 0) {
                         ok = true;
                         latency = (int)(android.os.SystemClock.elapsedRealtime() - start);
                     }
