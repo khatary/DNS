@@ -169,6 +169,7 @@ public class MainActivity extends Activity {
         private byte[] loadQualityProfile(String quality) throws Exception {
             String file;
             if ("flash".equalsIgnoreCase(quality)) file = "ActiveFLASH.sav";
+            else if ("super_smooth".equalsIgnoreCase(quality)) file = "ActiveSuper Smooth.sav";
             else if ("smooth".equalsIgnoreCase(quality)) file = "ActiveSMOOTH.sav";
             else if ("balanced".equalsIgnoreCase(quality)) file = "ActiveBALANCED.sav";
             else if ("hd".equalsIgnoreCase(quality)) file = "ActiveHD.sav";
