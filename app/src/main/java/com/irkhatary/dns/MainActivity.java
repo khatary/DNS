@@ -520,7 +520,7 @@ public class MainActivity extends Activity {
                             ipadAwayChecks = 0;
                         } else if (!foreground.isEmpty()) {
                             long elapsed = android.os.SystemClock.elapsedRealtime() - ipadMonitorStartedAt;
-                            if (ipadGameSeen || elapsed > 20000L) ipadAwayChecks++;
+                            if (ipadGameSeen || (getPackageName().equals(foreground) && elapsed > 10000L)) ipadAwayChecks++;
                             if (ipadAwayChecks >= 2) {
                                 restoreIpadAutomatically();
                                 return;
@@ -567,8 +567,7 @@ public class MainActivity extends Activity {
             web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.ipadRefresh){window.ipadRefresh();}", null);
         }
         if (ShizukuIpadViewBridge.isActive(this)) {
-            String target = ShizukuIpadViewBridge.targetPackage(this);
-            if (target != null && !target.isEmpty()) startIpadWatchdog(target);
+            restoreIpadAutomatically();
         }
     }
 
