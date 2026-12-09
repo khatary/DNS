@@ -273,9 +273,17 @@ public class MainActivity extends Activity {
                 android.view.Display d=((android.view.WindowManager)getSystemService(WINDOW_SERVICE)).getDefaultDisplay();
                 android.util.DisplayMetrics dm=new android.util.DisplayMetrics(); d.getRealMetrics(dm);
                 o.put("model", Build.MODEL==null?"Android":Build.MODEL);
-                o.put("width",dm.widthPixels); o.put("height",dm.heightPixels);
+                int displayWidth=dm.widthPixels, displayHeight=dm.heightPixels;
                 float hz=0f;
-                if(Build.VERSION.SDK_INT>=23){ android.view.Display.Mode mode=d.getMode(); if(mode!=null)hz=mode.getRefreshRate(); }
+                if(Build.VERSION.SDK_INT>=23){
+                    android.view.Display.Mode mode=d.getMode();
+                    if(mode!=null){
+                        displayWidth=mode.getPhysicalWidth();
+                        displayHeight=mode.getPhysicalHeight();
+                        hz=mode.getRefreshRate();
+                    }
+                }
+                o.put("width",displayWidth); o.put("height",displayHeight);
                 if(hz<=0f)hz=d.getRefreshRate();
                 o.put("refreshRate",hz);
                 return o.toString();
