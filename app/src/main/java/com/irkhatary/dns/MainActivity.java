@@ -278,8 +278,8 @@ public class MainActivity extends Activity {
                 if(Build.VERSION.SDK_INT>=23){
                     android.view.Display.Mode mode=d.getMode();
                     if(mode!=null){
-                        displayWidth=mode.getPhysicalWidth();
-                        displayHeight=mode.getPhysicalHeight();
+                        displayWidth=Math.min(mode.getPhysicalWidth(),mode.getPhysicalHeight());
+                        displayHeight=Math.max(mode.getPhysicalWidth(),mode.getPhysicalHeight());
                         hz=mode.getRefreshRate();
                     }
                 }
@@ -301,6 +301,14 @@ public class MainActivity extends Activity {
                 }
             }});
         }
+        @android.webkit.JavascriptInterface public int getIpadMaxHeight() {
+            try { return ShizukuIpadViewBridge.getPhysicalMaxHeight(MainActivity.this); }
+            catch (Throwable e) {
+                android.view.Display d=((android.view.WindowManager)getSystemService(WINDOW_SERVICE)).getDefaultDisplay();
+                android.util.DisplayMetrics dm=new android.util.DisplayMetrics(); d.getRealMetrics(dm);
+                return Math.max(dm.widthPixels,dm.heightPixels);
+            }
+        }
         @android.webkit.JavascriptInterface public String getIpadViewStatus() {
             android.content.SharedPreferences p=getSharedPreferences("irkhatary_ipad_view",MODE_PRIVATE);
             if(!p.getBoolean("active",false))return "inactive";
@@ -309,7 +317,8 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface public String enableIpadView(final int height) {
             if(!shizukuStatus().equals("granted"))return "ابتدا Shizuku را اجرا و مجوز را بده.";
             if(Build.VERSION.SDK_INT>=23&&!android.provider.Settings.canDrawOverlays(MainActivity.this))return "مجوز نمایش روی برنامه‌های دیگر فعال نیست.";
-            if(height<1300||height>3000)return "ارتفاع باید حداقل 1300 باشد.";
+            int deviceMax=getIpadMaxHeight();
+            if(height<1300||height>deviceMax)return "ارتفاع باید بین 1300 تا "+deviceMax+" پیکسل باشد.";
             ipadExecutor.execute(new Runnable(){@Override public void run(){
                 try{
                     ShizukuIpadViewBridge.applyGeneric(MainActivity.this,1080,height);
