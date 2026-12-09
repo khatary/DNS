@@ -35,7 +35,7 @@ public class FloatingIpadViewService extends Service {
         bubble.setOnTouchListener(new View.OnTouchListener(){float downX,downY;boolean moved;
             public boolean onTouch(View v,android.view.MotionEvent e){
                 if(e.getAction()==MotionEvent.ACTION_DOWN){downX=e.getRawX();downY=e.getRawY();initialX=bubbleParams.x;initialY=bubbleParams.y;moved=false;return true;}
-                if(e.getAction()==MotionEvent.ACTION_MOVE){int dx=(int)(e.getRawX()-downX),dy=(int)(e.getRawY()-downY);if(Math.abs(dx)+Math.abs(dy)>12)moved=true;bubbleParams.x=initialX+dx;bubbleParams.y=initialY+dy;wm.updateViewLayout(bubble,bubbleParams);if(dy>dp(100))showTrash();else hideTrash();return true;}
+                if(e.getAction()==MotionEvent.ACTION_MOVE){int dx=(int)(e.getRawX()-downX),dy=(int)(e.getRawY()-downY);if(Math.abs(dx)+Math.abs(dy)>12)moved=true;bubbleParams.x=initialX+dx;bubbleParams.y=initialY+dy;wm.updateViewLayout(bubble,bubbleParams);if(e.getRawY()>getResources().getDisplayMetrics().heightPixels-dp(145))showTrash();else hideTrash();return true;}
                 if(e.getAction()==MotionEvent.ACTION_UP){boolean delete=e.getRawY()>getResources().getDisplayMetrics().heightPixels-dp(130);hideTrash();if(delete){try{ShizukuIpadViewBridge.restoreGeneric(FloatingIpadViewService.this);removeViews();stopForeground(true);stopSelf();}catch(Exception ex){Toast.makeText(FloatingIpadViewService.this,"بازگردانی انجام نشد: "+ex.getMessage(),Toast.LENGTH_LONG).show();}}else if(!moved)togglePanel();return true;}return true;
             }});
     }
