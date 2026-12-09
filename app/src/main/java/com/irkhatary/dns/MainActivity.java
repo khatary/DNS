@@ -170,12 +170,11 @@ public class MainActivity extends Activity {
             String file;
             if ("flash".equalsIgnoreCase(quality)) file = "ActiveFLASH.sav";
             else if ("super_smooth".equalsIgnoreCase(quality)) file = "ActiveSuper Smooth.sav";
-            else if ("smooth".equalsIgnoreCase(quality)) file = "ActiveSMOOTH.sav";
+            else if ("smooth".equalsIgnoreCase(quality)) file = "ActiveSmooth.sav";
             else if ("balanced".equalsIgnoreCase(quality)) file = "ActiveBALANCED.sav";
             else if ("hd".equalsIgnoreCase(quality)) file = "ActiveHD.sav";
             else if ("hdr".equalsIgnoreCase(quality)) file = "ActiveHDR.sav";
-            else if ("ultra".equalsIgnoreCase(quality)) file = "ActiveULTRA.sav";
-            else if ("uhd".equalsIgnoreCase(quality)) file = "ActiveUHD.sav";
+            else if ("ultra".equalsIgnoreCase(quality)) file = "ActiveUltra HD.sav";
             else throw new IllegalArgumentException("کیفیت انتخاب‌شده معتبر نیست");
             java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(getAssets().open("PUBG_ActiveSAV_profiles(1).zip"));
             try {
