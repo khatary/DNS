@@ -794,7 +794,7 @@ function enableIpadView(){
  if(ipadNative('canDrawIpadOverlay')!==true){$('ipadResult').innerText='مجوز نمایش روی برنامه‌های دیگر را فعال کن و دوباره بزن.';requestIpadPermissions();return}
  var max=Number(ipadNative('getIpadMaxHeight'))||2400;
  if(max<1300){$('ipadResult').innerText='ارتفاع فیزیکی نمایشگر این گوشی کمتر از حداقل 1300 پیکسل است.';return}
- var target=Math.min(1500,max),r=ipadNative('enableIpadView',[target]);
+ var target=max,r=ipadNative('enableIpadView',[target]);
  if(r!=='pending'){$('ipadResult').innerText=typeof r==='string'?r:'امکان فعال‌سازی وجود ندارد'}
  else $('ipadResult').innerText='در حال اعمال رزولوشن و نمایش لوگوی شناور…'
 }
