@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     private static final int VPN_REQUEST = 701;
     private WebView web;
     private boolean pageLoaded = false;
-    private final ExecutorService scanner = Executors.newFixedThreadPool(3);
+    private final ExecutorService scanner = Executors.newFixedThreadPool(8);
     private String pendingPrimary = "1.1.1.1";
     private String pendingSecondary = "1.0.0.1";
     private static final String CHANNEL_ID = "irkhatary_dns_status";
@@ -467,7 +467,7 @@ public class MainActivity extends Activity {
                     queryOut.write(0); queryOut.write(1);
                     byte[] q = queryOut.toByteArray();
                     socket = new DatagramSocket();
-                    socket.setSoTimeout(1200);
+                    socket.setSoTimeout(1800);
                     socket.connect(server, 53);
                     socket.send(new DatagramPacket(q, q.length));
                     byte[] answer = new byte[2048];
