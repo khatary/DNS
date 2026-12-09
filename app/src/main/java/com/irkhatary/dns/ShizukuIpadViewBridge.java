@@ -49,6 +49,12 @@ public final class ShizukuIpadViewBridge {
         if(!size.equals(actual))throw new Exception("بازگردانی رزولوشن تأیید نشد: "+actual);
         p.edit().clear().apply();
     }
+    public static boolean isActive(Context c){return c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getBoolean("active",false);}
+    public static String targetPackage(Context c){return "";}
+    public static void restore(Context c)throws Exception{restoreGeneric(c);}
+    public static void restore(Context c,Result cb){try{restoreGeneric(c);cb.done(true,"رزولوشن اصلی بازگردانی شد.",0,0);}catch(Throwable e){cb.done(false,e.getMessage(),0,0);}}
+    public static String topPackage(){return "";}
+    public interface Result{void done(boolean ok,String message,int width,int height);}
     private static String value(String out,String label){for(String l:out.split("\\r?\\n")){int i=l.indexOf(label);if(i>=0)return l.substring(i+label.length()).trim();}return "";}
     private static void checked(String cmd)throws Exception{Process p=proc(cmd);String out=read(p.getInputStream()),err=read(p.getErrorStream());int code=p.waitFor();if(code!=0)throw new Exception((err+" "+out).trim().isEmpty()?"دستور Shizuku ناموفق بود.":(err+" "+out).trim());}
     private static String run(String cmd)throws Exception{Process p=proc(cmd);String out=read(p.getInputStream()),err=read(p.getErrorStream());int code=p.waitFor();if(code!=0&&out.trim().isEmpty())throw new Exception(err.trim().isEmpty()?"خواندن اطلاعات نمایشگر ناموفق بود.":err.trim());return out;}
