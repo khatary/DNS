@@ -100,9 +100,21 @@ public class FloatingIpadViewService extends Service {
         box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(15),dp(12),dp(15),dp(12));
         box.setBackground(bg(0xee101a3c,0xff23c9ff));
 
+        LinearLayout titleRow=new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=new TextView(this);
         title.setText("IPad View · تنظیم ارتفاع"); title.setTextColor(Color.WHITE);
-        title.setTextSize(15); title.setGravity(Gravity.CENTER); box.addView(title);
+        title.setTextSize(14); title.setGravity(Gravity.CENTER);
+        title.setLayoutParams(new LinearLayout.LayoutParams(0,dp(38),1));
+        titleRow.addView(title);
+        TextView close=new TextView(this);
+        close.setText("✕"); close.setTextColor(Color.WHITE); close.setTextSize(19);
+        close.setGravity(Gravity.CENTER); close.setBackground(bg(0xff8e1835,0xffff6d8b));
+        close.setContentDescription("بستن پنل شناور");
+        titleRow.addView(close,new LinearLayout.LayoutParams(dp(38),dp(36)));
+        close.setOnClickListener(v->{if(panel!=null){try{wm.removeView(panel);}catch(Throwable ignored){}panel=null;}});
+        box.addView(titleRow);
 
         final TextView value=new TextView(this);
         value.setText("1080 × "+currentHeight); value.setTextColor(0xff45e9ff);
@@ -155,10 +167,21 @@ public class FloatingIpadViewService extends Service {
         });
 
         panel=box;
-        WindowManager.LayoutParams lp=params(dp(280),dp(230));
+        WindowManager.LayoutParams lp=params(dp(280),dp(260));
         lp.gravity=Gravity.TOP|Gravity.LEFT;
-        lp.x=Math.max(dp(4),bubbleParams.x-dp(195));
-        lp.y=Math.max(dp(30),bubbleParams.y-dp(210));
+        android.util.DisplayMetrics dm=new android.util.DisplayMetrics();
+        wm.getDefaultDisplay().getRealMetrics(dm);
+        int screenW=dm.widthPixels, screenH=dm.heightPixels;
+        int panelW=dp(280), panelH=dp(260), margin=dp(8), gap=dp(12);
+        // Place the panel beside the bubble, never over it, so the bubble remains draggable.
+        int rightX=bubbleParams.x+dp(58)+gap;
+        int leftX=bubbleParams.x-panelW-gap;
+        if(rightX+panelW<=screenW-margin) lp.x=rightX;
+        else lp.x=Math.max(margin,leftX);
+        int belowY=bubbleParams.y+dp(58)+gap;
+        int aboveY=bubbleParams.y-panelH-gap;
+        if(belowY+panelH<=screenH-margin) lp.y=belowY;
+        else lp.y=Math.max(margin,aboveY);
         wm.addView(panel,lp);
     }
 
