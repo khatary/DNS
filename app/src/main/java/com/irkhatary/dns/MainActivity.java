@@ -597,11 +597,8 @@ public class MainActivity extends Activity {
         if (pageLoaded && web != null) {
             web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.ipadRefresh){window.ipadRefresh();}", null);
         }
-        if (ShizukuIpadViewBridge.isActive(this)) {
-            String target = ShizukuIpadViewBridge.targetPackage(this);
-            if (target != null && !target.isEmpty()) startIpadWatchdog(target);
-            restoreIpadAutomatically();
-        }
+        // Global iPad View remains active while the floating controller is enabled.
+        // Do not restore it merely because the user returns to this app.
     }
 
     @Override protected void onDestroy() {
