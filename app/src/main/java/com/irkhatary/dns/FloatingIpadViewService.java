@@ -19,6 +19,7 @@ public class FloatingIpadViewService extends Service {
     @Override public int onStartCommand(Intent intent,int flags,int id){
         String a=intent==null?ACTION_SHOW:intent.getAction();
         if(ACTION_HIDE.equals(a)){removeViews();stopForeground(true);stopSelf();return START_NOT_STICKY;}
+        currentHeight=getSharedPreferences("irkhatary_ipad_view",MODE_PRIVATE).getInt("target_height",currentHeight);
         startForeground(8271,notification());
         if(bubble==null)showBubble();
         return START_STICKY;
