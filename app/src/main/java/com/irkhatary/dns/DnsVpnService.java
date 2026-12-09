@@ -129,6 +129,9 @@ public class DnsVpnService extends VpnService {
                 if (n <= 0) continue;
                 final byte[] packet = new byte[n];
                 System.arraycopy(buf, 0, packet, 0, n);
+                // Only DNS/UDP packets can be handled by this DNS-only VPN.
+                // Filter unrelated packets before they occupy worker threads.
+                if (!isDnsUdpPacket(packet)) continue;
                 try {
                     packetWorkers.execute(new Runnable() {
                         @Override public void run() {
@@ -155,6 +158,20 @@ public class DnsVpnService extends VpnService {
             broadcastState(false);
             stopSelf();
         }
+    }
+
+    private boolean isDnsUdpPacket(byte[] p) {
+        if (p == null || p.length < 28) return false;
+        int version = (p[0] >> 4) & 15;
+        if (version == 4) {
+            int ihl = (p[0] & 15) * 4;
+            return ihl >= 20 && p.length >= ihl + 8
+                    && (p[9] & 255) == 17 && u16(p, ihl + 2) == 53;
+        }
+        if (version == 6) {
+            return p.length >= 48 && (p[6] & 255) == 17 && u16(p, 42) == 53;
+        }
+        return false;
     }
 
     private byte[] handleDns(byte[] p) {
