@@ -17,7 +17,9 @@ public final class ShizukuIpadViewBridge {
     private static boolean permitted(){try{return Shizuku.pingBinder()&&Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;}catch(Throwable e){return false;}}
     public static void applyGeneric(Context c,int width,int height)throws Exception{
         if(!permitted())throw new Exception("Shizuku فعال نیست یا مجوز ندارد.");
-        if(width!=1080||height<1300||height>3000)throw new Exception("ابعاد نامعتبر است؛ عرض باید 1080 و ارتفاع حداقل 1300 باشد.");
+        if(width!=1080||height<1300)throw new Exception("ابعاد نامعتبر است؛ عرض باید 1080 و ارتفاع حداقل 1300 باشد.");
+        int maxHeight=getPhysicalMaxHeight(c);
+        if(height>maxHeight)throw new Exception("حداکثر ارتفاع مجاز برای این گوشی "+maxHeight+" پیکسل است.");
         SharedPreferences p=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
         if(!p.getBoolean("active",false)){
             String so=run("wm size"),d=run("wm density");
