@@ -239,7 +239,10 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .gfx-knob{position:absolute;left:5px;top:5px;width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:linear-gradient(145deg,#00e5ff,#a855ff);box-shadow:0 0 18px #00e5ffaa,0 4px 10px #000a;touch-action:none}
 .gfx-track.done .gfx-knob{background:linear-gradient(145deg,#2effa7,#00b7ff)}
 .gfx-res{margin-top:16px;max-width:430px;text-align:center;font-size:13px;min-height:20px;color:#9cecff}
-.gfx-apply-overlay{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,5,18,.94);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.gfx-apply-overlay{position:fixed;inset:0;z-index:999999;display:none;align-items:center;justify-content:center;padding:22px;overflow:hidden;background:rgba(2,5,18,.58);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.gfx-apply-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:.72;pointer-events:none}
+.gfx-apply-overlay:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,#02051255,#02051288 65%,#020512aa);pointer-events:none}
+.gfx-apply-panel{position:relative;z-index:1;background:linear-gradient(155deg,rgba(21,30,80,.88),rgba(8,13,36,.88) 72%);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 .gfx-apply-panel{width:100%;max-width:390px;padding:24px 19px;border:1px solid #5364d8;border-radius:24px;background:linear-gradient(155deg,#151e50,#080d24 72%);box-shadow:0 0 35px #604dff55,inset 0 1px 0 #ffffff20;color:#fff;text-align:center}
 .gfx-apply-mark{width:68px;height:68px;margin:0 auto 15px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #00e5ff;background:radial-gradient(circle,#173c67,#11163b 70%);box-shadow:0 0 24px #00d9ff55;font-size:30px}
 .gfx-apply-title{font-size:19px;font-weight:900;margin-bottom:7px;color:#fff}
@@ -650,6 +653,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <div class="gfx-track locked" id="gfxTrack"><div class="gfx-fill" id="gfxFill"></div><div class="gfx-label" id="gfxLabel">بکش به سمت راست »</div><div class="gfx-knob" id="gfxKnob">⚡</div></div>
 <div class="gfx-res" id="gfxRes"></div>
 <div class="gfx-apply-overlay" id="gfxApplyOverlay" aria-hidden="true">
+ <video class="gfx-apply-video" id="gfxApplyVideo" src="apply_background.mp4" autoplay muted loop playsinline preload="auto"></video>
  <div class="gfx-apply-panel">
   <div class="gfx-apply-mark" id="gfxApplyMark">⚡</div>
   <div class="gfx-apply-title" id="gfxApplyTitle">در حال اعمال تنظیمات</div>
@@ -867,7 +871,7 @@ window.onShizukuPermissionResult=function(ok,reason){
 }
 function gfxReset(){var k=$('gfxKnob');k.style.transition='left .25s';k.style.left='5px';$('gfxFill').style.width='0';$('gfxTrack').classList.remove('done');$('gfxLabel').innerText=t('بکش به سمت راست »','Drag to the right »','اسحب إلى اليمين »')}
 var gfxApplySequence={active:false,step:'',startedAt:0,timer:null,finishTimer:null};
-function gfxApplyOverlay(show){var el=$('gfxApplyOverlay');if(!el)return;el.style.display=show?'flex':'none';el.setAttribute('aria-hidden',show?'false':'true')}
+function gfxApplyOverlay(show){var el=$('gfxApplyOverlay');if(!el)return;el.style.display=show?'flex':'none';el.setAttribute('aria-hidden',show?'false':'true');var video=$('gfxApplyVideo');if(video){if(show){try{video.currentTime=0;var p=video.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}else{try{video.pause();video.currentTime=0}catch(e){}}}}
 function gfxApplyPercent(step,pct){var bar=$(step==='fps'?'gfxStepFpsBar':'gfxStepQualityBar'),label=$(step==='fps'?'gfxStepFpsPct':'gfxStepQualityPct');if(bar)bar.style.width=pct+'%';if(label)label.innerText=pct+'%'}
 function gfxApplyStepStart(step){
  gfxApplySequence.step=step;gfxApplySequence.startedAt=Date.now();

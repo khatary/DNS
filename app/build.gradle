@@ -15,8 +15,8 @@ android {
         applicationId 'com.irkhatary.dns'
         minSdk 26
         targetSdk 35
-        versionCode 20
-        versionName '4.7.02'
+        versionCode 21
+        versionName '4.7.03'
         // Graphics profiles aligned with the bundled seven-profile ZIP
     }
     signingConfigs {
