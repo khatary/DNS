@@ -267,42 +267,73 @@ public class MainActivity extends Activity {
             }});
             return "pending";
         }
-        @android.webkit.JavascriptInterface public String getIpadViewStatus() {
-            android.content.SharedPreferences p = getSharedPreferences("irkhatary_ipad_view", MODE_PRIVATE);
-            if (!p.getBoolean("active", false)) return "inactive";
-            return "active|" + p.getString("package", "") + "|" + p.getInt("target_width", 0) + "|" + p.getInt("target_height", 0);
+        @android.webkit.JavascriptInterface public String getDisplayInfo() {
+            try {
+                org.json.JSONObject o=new org.json.JSONObject();
+                android.view.Display d=((android.view.WindowManager)getSystemService(WINDOW_SERVICE)).getDefaultDisplay();
+                android.util.DisplayMetrics dm=new android.util.DisplayMetrics(); d.getRealMetrics(dm);
+                o.put("model", Build.MODEL==null?"Android":Build.MODEL);
+                o.put("width",dm.widthPixels); o.put("height",dm.heightPixels);
+                float hz=0f;
+                if(Build.VERSION.SDK_INT>=23){ android.view.Display.Mode mode=d.getMode(); if(mode!=null)hz=mode.getRefreshRate(); }
+                if(hz<=0f)hz=d.getRefreshRate();
+                o.put("refreshRate",hz);
+                return o.toString();
+            } catch(Throwable e){return "";}
         }
-        @android.webkit.JavascriptInterface public String applyIpadView(final String version, final int width, final int height) {
-            if (!shizukuStatus().equals("granted")) return "ابتدا Shizuku را اجرا و مجوز آن را بده.";
-            final String pkg = ShizukuFpsBridge.packageForVersion(version);
-            try { getPackageManager().getPackageInfo(pkg, 0); }
-            catch (PackageManager.NameNotFoundException e) { return "نسخه انتخاب‌شده PUBG روی دستگاه نصب نیست."; }
-            ipadExecutor.execute(new Runnable() { @Override public void run() {
-                ShizukuIpadViewBridge.apply(MainActivity.this, version, width, height, new ShizukuIpadViewBridge.Result() {
-                    @Override public void done(final boolean ok, final String message, final int appliedWidth, final int appliedHeight) {
-                        runOnUiThread(new Runnable() { @Override public void run() {
-                            if (web != null) web.evaluateJavascript("window.onIpadViewResult(" + ok + "," + org.json.JSONObject.quote(message) + "," + appliedWidth + "," + appliedHeight + ")", null);
-                            if (ok) {
-                                startIpadWatchdog(pkg);
-                                ipadHandler.postDelayed(new Runnable() { @Override public void run() { launchPubg(version); }}, 1400L);
-                            }
-                        }});
-                    }
-                });
+        @android.webkit.JavascriptInterface public boolean canDrawIpadOverlay() {
+            return Build.VERSION.SDK_INT<23 || android.provider.Settings.canDrawOverlays(MainActivity.this);
+        }
+        @android.webkit.JavascriptInterface public void requestIpadOverlayPermission() {
+            runOnUiThread(new Runnable(){@Override public void run(){
+                if(Build.VERSION.SDK_INT>=23 && !android.provider.Settings.canDrawOverlays(MainActivity.this)){
+                    Intent i=new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:"+getPackageName()));
+                    startActivity(i);
+                }
+            }});
+        }
+        @android.webkit.JavascriptInterface public String getIpadViewStatus() {
+            android.content.SharedPreferences p=getSharedPreferences("irkhatary_ipad_view",MODE_PRIVATE);
+            if(!p.getBoolean("active",false))return "inactive";
+            return "active|"+p.getInt("target_width",1080)+"|"+p.getInt("target_height",1500);
+        }
+        @android.webkit.JavascriptInterface public String enableIpadView(final int height) {
+            if(!shizukuStatus().equals("granted"))return "ابتدا Shizuku را اجرا و مجوز را بده.";
+            if(Build.VERSION.SDK_INT>=23&&!android.provider.Settings.canDrawOverlays(MainActivity.this))return "مجوز نمایش روی برنامه‌های دیگر فعال نیست.";
+            if(height<1300||height>3000)return "ارتفاع باید حداقل 1300 باشد.";
+            ipadExecutor.execute(new Runnable(){@Override public void run(){
+                try{
+                    ShizukuIpadViewBridge.applyGeneric(MainActivity.this,1080,height);
+                    Intent service=new Intent(MainActivity.this,FloatingIpadViewService.class);
+                    service.setAction(FloatingIpadViewService.ACTION_SHOW);
+                    if(Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
+                    runOnUiThread(new Runnable(){@Override public void run(){
+                        if(web!=null)web.evaluateJavascript("window.onIpadViewResult(true,'رزولوشن 1080 × "+height+" اعمال شد؛ لوگوی شناور فعال است.',1080,"+height+")",null);
+                    }});
+                }catch(final Throwable e){
+                    runOnUiThread(new Runnable(){@Override public void run(){
+                        if(web!=null)web.evaluateJavascript("window.onIpadViewResult(false,"+org.json.JSONObject.quote(e.getMessage()==null?"خطای اعمال رزولوشن":e.getMessage())+",0,0)",null);
+                    }});
+                }
             }});
             return "pending";
         }
-        @android.webkit.JavascriptInterface public String restoreIpadView() {
-            if (!shizukuStatus().equals("granted")) return "برای بازگردانی، Shizuku را Start کن و مجوز را فعال نگه دار.";
-            ipadExecutor.execute(new Runnable() { @Override public void run() {
-                ShizukuIpadViewBridge.restore(MainActivity.this, new ShizukuIpadViewBridge.Result() {
-                    @Override public void done(final boolean ok, final String message, int width, int height) {
-                        runOnUiThread(new Runnable() { @Override public void run() {
-                            if (ok) stopIpadWatchdog();
-                            if (web != null) web.evaluateJavascript("window.onIpadViewRestoreResult(" + ok + "," + org.json.JSONObject.quote(message) + ")", null);
-                        }});
-                    }
-                });
+        @android.webkit.JavascriptInterface public String disableIpadView() {
+            if(!shizukuStatus().equals("granted"))return "برای بازگردانی، Shizuku را فعال و مجوز آن را برقرار کن.";
+            ipadExecutor.execute(new Runnable(){@Override public void run(){
+                try{
+                    ShizukuIpadViewBridge.restoreGeneric(MainActivity.this);
+                    Intent service=new Intent(MainActivity.this,FloatingIpadViewService.class);
+                    service.setAction(FloatingIpadViewService.ACTION_HIDE);startService(service);
+                    runOnUiThread(new Runnable(){@Override public void run(){
+                        if(web!=null)web.evaluateJavascript("window.onIpadViewRestoreResult(true,'رزولوشن اصلی بازگردانی شد.')",null);
+                    }});
+                }catch(final Throwable e){
+                    runOnUiThread(new Runnable(){@Override public void run(){
+                        if(web!=null)web.evaluateJavascript("window.onIpadViewRestoreResult(false,"+org.json.JSONObject.quote(e.getMessage()==null?"بازگردانی ناموفق بود":e.getMessage())+")",null);
+                    }});
+                }
             }});
             return "pending";
         }
