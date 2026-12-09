@@ -312,7 +312,7 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface public String getIpadViewStatus() {
             android.content.SharedPreferences p=getSharedPreferences("irkhatary_ipad_view",MODE_PRIVATE);
             if(!p.getBoolean("active",false))return "inactive";
-            return "active|"+p.getInt("target_width",1080)+"|"+p.getInt("target_height",1500);
+            return "active|"+p.getInt("target_width",1080)+"|"+p.getInt("target_height",getIpadMaxHeight());
         }
         @android.webkit.JavascriptInterface public String enableIpadView(final int height) {
             if(!shizukuStatus().equals("granted"))return "ابتدا Shizuku را اجرا و مجوز را بده.";
@@ -607,6 +607,14 @@ public class MainActivity extends Activity {
         ipadMonitorTask = null;
         ipadMonitorBusy = false;
         ipadRestoring = false;
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Keep the existing WebView instance and its JavaScript state when wm size changes.
+        if (web != null && pageLoaded) {
+            web.evaluateJavascript("if(window.ipadRefresh){window.ipadRefresh();}", null);
+        }
     }
 
     @Override protected void onResume() {
