@@ -16,6 +16,8 @@ import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * DNS-only VPN. It forwards IPv4 and IPv6 UDP DNS queries to the selected resolvers.
@@ -33,6 +35,8 @@ public class DnsVpnService extends VpnService {
     private final AtomicBoolean running = new AtomicBoolean(false);
     private ParcelFileDescriptor tun;
     private Thread worker;
+    // Keep slow DNS upstreams from blocking the TUN reader and delaying every other app.
+    private final ExecutorService packetWorkers = Executors.newFixedThreadPool(4);
     private long startedAt;
     public static volatile boolean tunnelActive = false;
     public static volatile long tunnelStartedAt = 0L;
@@ -116,17 +120,30 @@ public class DnsVpnService extends VpnService {
     }
 
     private void readPackets() {
-        byte[] buf = new byte[32767];
+        final byte[] buf = new byte[32767];
         try {
-            FileInputStream in = new FileInputStream(tun.getFileDescriptor());
-            FileOutputStream out = new FileOutputStream(tun.getFileDescriptor());
+            final FileInputStream in = new FileInputStream(tun.getFileDescriptor());
+            final FileOutputStream out = new FileOutputStream(tun.getFileDescriptor());
             while (running.get()) {
                 int n = in.read(buf);
                 if (n <= 0) continue;
-                byte[] packet = new byte[n];
+                final byte[] packet = new byte[n];
                 System.arraycopy(buf, 0, packet, 0, n);
-                byte[] response = handleDns(packet);
-                if (response != null && running.get()) out.write(response);
+                try {
+                    packetWorkers.execute(new Runnable() {
+                        @Override public void run() {
+                            byte[] response = handleDns(packet);
+                            if (response != null && running.get()) {
+                                try {
+                                    // Multiple resolver workers share the TUN output stream.
+                                    synchronized (out) { if (running.get()) out.write(response); }
+                                } catch (Exception ignored) {}
+                            }
+                        }
+                    });
+                } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                    // Ignore an occasional packet only when the service is shutting down.
+                }
             }
         } catch (Exception ignored) {
             // The TUN descriptor is closed during normal shutdown.
@@ -163,10 +180,6 @@ public class DnsVpnService extends VpnService {
             if (!isActiveTarget(target)) return null;
             byte[] query = copyRange(p, ihl + 8, udpLen - 8);
             byte[] dns = forwardQuery(query, target);
-            if (dns == null) {
-                InetAddress backup = otherResolver(target);
-                if (backup != null) dns = forwardQuery(query, backup);
-            }
             return dns == null ? null : makeIpv4Packet(p, srcPort, dns);
         } catch (Exception ignored) { return null; }
     }
@@ -184,10 +197,6 @@ public class DnsVpnService extends VpnService {
             if (!(target instanceof Inet6Address) || !isActiveTarget(target)) return null;
             byte[] query = copyRange(p, 48, udpLen - 8);
             byte[] dns = forwardQuery(query, target);
-            if (dns == null) {
-                InetAddress backup = otherResolver(target);
-                if (backup != null) dns = forwardQuery(query, backup);
-            }
             return dns == null ? null : makeIpv6Packet(p, srcPort, dns);
         } catch (Exception ignored) { return null; }
     }
@@ -197,23 +206,30 @@ public class DnsVpnService extends VpnService {
         try {
             s = new DatagramSocket();
             if (!protect(s)) return null;
-             s.setSoTimeout(800);
+            s.setSoTimeout(900);
             InetAddress[] candidates = new InetAddress[] { target, otherResolver(target) };
+            // Retry each resolver once, then fail over to the secondary resolver.
+            // Validate DNS transaction ID and response flag to reject unrelated UDP replies.
             for (InetAddress candidate : candidates) {
                 if (candidate == null) continue;
-                try {
-                    s.connect(candidate, 53);
-                    s.send(new DatagramPacket(query, query.length));
-                    byte[] ans = new byte[4096];
-                    DatagramPacket reply = new DatagramPacket(ans, ans.length);
-                    s.receive(reply);
-                    if (reply.getLength() >= 12) {
-                        byte[] dns = new byte[reply.getLength()];
-                        System.arraycopy(ans, 0, dns, 0, dns.length);
-                        return dns;
+                for (int attempt = 0; attempt < 2; attempt++) {
+                    try {
+                        s.disconnect();
+                        s.connect(candidate, 53);
+                        s.send(new DatagramPacket(query, query.length));
+                        byte[] ans = new byte[4096];
+                        DatagramPacket reply = new DatagramPacket(ans, ans.length);
+                        s.receive(reply);
+                        if (reply.getLength() >= 12
+                                && ans[0] == query[0] && ans[1] == query[1]
+                                && (ans[2] & 0x80) != 0) {
+                            byte[] dns = new byte[reply.getLength()];
+                            System.arraycopy(ans, 0, dns, 0, dns.length);
+                            return dns;
+                        }
+                    } catch (Exception ignored) {
+                        // Retry this resolver before moving to the secondary.
                     }
-                } catch (Exception ignored) {
-                    try { s.disconnect(); } catch (Exception ignoredAgain) {}
                 }
             }
             return null;
@@ -345,5 +361,5 @@ public class DnsVpnService extends VpnService {
     }
 
     @Override public void onRevoke() { stopTunnel(); stopSelf(); super.onRevoke(); }
-    @Override public void onDestroy() { stopTunnel(); super.onDestroy(); }
+    @Override public void onDestroy() { stopTunnel(); packetWorkers.shutdownNow(); super.onDestroy(); }
 }
