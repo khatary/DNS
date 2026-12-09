@@ -655,14 +655,14 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   <div class="gfx-apply-title" id="gfxApplyTitle">در حال اعمال تنظیمات</div>
   <div class="gfx-apply-subtitle" id="gfxApplySubtitle">لطفاً تا پایان عملیات صبر کنید</div>
   <div class="gfx-apply-row">
-   <div class="gfx-apply-row-head"><span class="gfx-apply-name">120 FPS</span><span class="gfx-apply-pct" id="gfxStepFpsPct">0%</span></div>
-   <div class="gfx-apply-track"><div class="gfx-apply-bar" id="gfxStepFpsBar"></div></div>
-   <div class="gfx-apply-state" id="gfxStepFpsState">در انتظار اجرا</div>
-  </div>
-  <div class="gfx-apply-row">
    <div class="gfx-apply-row-head"><span class="gfx-apply-name" id="gfxStepQualityName">Graphics</span><span class="gfx-apply-pct" id="gfxStepQualityPct">0%</span></div>
    <div class="gfx-apply-track"><div class="gfx-apply-bar" id="gfxStepQualityBar"></div></div>
    <div class="gfx-apply-state" id="gfxStepQualityState">در انتظار اجرا</div>
+  </div>
+  <div class="gfx-apply-row">
+   <div class="gfx-apply-row-head"><span class="gfx-apply-name">120 FPS</span><span class="gfx-apply-pct" id="gfxStepFpsPct">0%</span></div>
+   <div class="gfx-apply-track"><div class="gfx-apply-bar" id="gfxStepFpsBar"></div></div>
+   <div class="gfx-apply-state" id="gfxStepFpsState">در انتظار اجرا</div>
   </div>
  </div>
 </div>
@@ -770,7 +770,7 @@ window.onFlashQualityResult=function(ok,msg){
  if(gfxApplySequence.active){
   if(!ok){gfxApplyFail(msg||t('اعمال کیفیت Flash ناموفق بود','Failed to apply Flash quality','فشل تطبيق جودة Flash'));return}
   try{localStorage.setItem('irkhatary_gfx_quality',$('gfxQuality').value)}catch(e){}
-  gfxApplyStepDone('quality',gfxApplyFinish);return;
+  gfxApplyStepDone('quality',gfxApplyFpsStep);return;
  }
  if(!ok){gfxBusy=false;$('gfxRes').style.color='#ff667a';$('gfxRes').innerText=msg||t('اعمال کیفیت Flash ناموفق بود','Failed to apply Flash quality','فشل تطبيق جودة Flash');gfxReset();return}
  gfxFileReady=false;$('gfxRes').style.color='#b8c5ff';$('gfxRes').innerText='کیفیت Flash ثبت شد؛ در حال اعمال FPS…';
@@ -929,13 +929,17 @@ function gfxApplySequenceStart(){
  $('gfxStepFpsState').innerText=t('در انتظار اجرا','Waiting','في الانتظار');
  $('gfxStepQualityState').innerText=t('در انتظار اجرا','Waiting','في الانتظار');
  gfxApplyPercent('fps',0);gfxApplyPercent('quality',0);
- gfxApplySequence.active=true;gfxApplyOverlay(true);gfxApplyStepStart('fps');
+ gfxApplySequence.active=true;gfxApplyOverlay(true);
+ gfxApplyQualityStep();
+}
+function gfxApplyFpsStep(){
+ gfxApplyStepStart('fps');
  gfxStartSelectedFps();
 }
 window.onFpsResult=function(ok,msg){
  if(gfxApplySequence.active){
   if(!ok){gfxApplyFail(msg||t('اعمال 120 FPS ناموفق بود','Failed to apply 120 FPS','فشل تطبيق 120 FPS'));return}
-  gfxApplyStepDone('fps',gfxApplyQualityStep);return;
+  gfxApplyStepDone('fps',gfxApplyFinish);return;
  }
  gfxBusy=false;$('gfxRes').style.color=ok?'#2effa7':'#ff667a';$('gfxRes').innerText=ok?'گرافیک و 120FPS اعمال شد✅':(msg||t('اعمال تنظیمات ناموفق بود','Failed to apply settings','فشل تطبيق الإعدادات'));
  if(ok){gfxFileReady=false;$('gfxLabel').innerText=t('کیفیت + FPS ثبت و تأیید شد ✔','Quality + FPS applied and verified ✔','تم تطبيق الجودة ومعدل الإطارات والتحقق ✔');setTimeout(function(){closeGfx();gfxCall('launchPubg',[$('gfxGameVersion').value])},900)}else gfxReset()
