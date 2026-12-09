@@ -29,9 +29,9 @@ public final class ShizukuIpadViewBridge {
             if(!hd)od=value(d,"Physical density:");
             if(!os.matches("\\d+x\\d+")||!od.matches("\\d+"))throw new Exception("خواندن رزولوشن اصلی ناموفق بود.");
             String physical=value(so,"Physical size:");
-            int maxHeight=parseMaxHeight(physical);
-            if(maxHeight<1300)throw new Exception("ارتفاع فیزیکی نمایشگر این گوشی کمتر از 1300 پیکسل است.");
-            p.edit().putString("original_size",os).putString("original_density",od).putInt("max_height",maxHeight)
+            int physicalMaxHeight=parseMaxHeight(physical);
+            if(physicalMaxHeight<1300)throw new Exception("ارتفاع فیزیکی نمایشگر این گوشی کمتر از 1300 پیکسل است.");
+            p.edit().putString("original_size",os).putString("original_density",od).putInt("max_height",physicalMaxHeight)
              .putBoolean("had_size_override",hs).putBoolean("had_density_override",hd).apply();
         }
         checked("wm size "+width+"x"+height);
