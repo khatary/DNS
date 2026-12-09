@@ -17,6 +17,7 @@ android {
         targetSdk 35
         versionCode 19
         versionName '4.7.02'
+        // Graphics profiles aligned with the bundled seven-profile ZIP
     }
     signingConfigs {
         release {
