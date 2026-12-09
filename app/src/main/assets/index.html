@@ -746,9 +746,16 @@ function openIpadView(){$('ipadPage').classList.add('show');ipadRefresh();reques
 function closeIpadView(){$('ipadPage').classList.remove('show')}
 function requestIpadPermissions(){
  var overlay=ipadNative('canDrawIpadOverlay');
- if(overlay!==true){ipadNative('requestIpadOverlayPermission');}
+ if(overlay!==true){
+  $('ipadResult').innerText='ابتدا مجوز نمایش روی برنامه‌های دیگر را فعال کن؛ سپس به این صفحه برگرد.';
+  ipadNative('requestIpadOverlayPermission');
+  return;
+ }
  var shz=ipadNative('shizukuStatus');
- if(shz!=='granted'){ipadNative('requestShizuku');}
+ if(shz!=='granted'){
+  $('ipadResult').innerText='اکنون Shizuku را Start کن و مجوز برنامه را تأیید کن.';
+  ipadNative('requestShizuku');
+ }
  setTimeout(ipadRefresh,700);setTimeout(ipadRefresh,1600);setTimeout(ipadRefresh,3000)
 }
 function ipadRefresh(){
