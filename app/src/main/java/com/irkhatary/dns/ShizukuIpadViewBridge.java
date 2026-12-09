@@ -26,7 +26,10 @@ public final class ShizukuIpadViewBridge {
             if(!hs)os=value(so,"Physical size:");
             if(!hd)od=value(d,"Physical density:");
             if(!os.matches("\\d+x\\d+")||!od.matches("\\d+"))throw new Exception("خواندن رزولوشن اصلی ناموفق بود.");
-            p.edit().putString("original_size",os).putString("original_density",od)
+            String physical=value(so,"Physical size:");
+            int maxHeight=parseMaxHeight(physical);
+            if(maxHeight<1300)throw new Exception("ارتفاع فیزیکی نمایشگر این گوشی کمتر از 1300 پیکسل است.");
+            p.edit().putString("original_size",os).putString("original_density",od).putInt("max_height",maxHeight)
              .putBoolean("had_size_override",hs).putBoolean("had_density_override",hd).apply();
         }
         checked("wm size "+width+"x"+height);
@@ -36,6 +39,15 @@ public final class ShizukuIpadViewBridge {
         p.edit().putBoolean("active",true).putInt("target_width",width).putInt("target_height",height).apply();
     }
     public static void changeHeight(Context c,int height)throws Exception{applyGeneric(c,1080,height);}
+    public static int getPhysicalMaxHeight(Context c)throws Exception{
+        SharedPreferences p=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
+        int saved=p.getInt("max_height",0); if(saved>=1300)return saved;
+        String physical=value(run("wm size"),"Physical size:");
+        int max=parseMaxHeight(physical);
+        if(max<1300)throw new Exception("خواندن حداکثر ارتفاع فیزیکی نمایشگر ناموفق بود.");
+        return max;
+    }
+    private static int parseMaxHeight(String size){try{String[] a=size.trim().split("x");return Math.max(Integer.parseInt(a[0]),Integer.parseInt(a[1]));}catch(Throwable e){return 0;}}
     public static void restoreGeneric(Context c)throws Exception{
         if(!permitted())throw new Exception("Shizuku برای بازگردانی باید فعال باشد.");
         SharedPreferences p=c.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
