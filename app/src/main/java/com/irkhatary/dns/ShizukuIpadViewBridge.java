@@ -106,6 +106,10 @@ public final class ShizukuIpadViewBridge {
         String effective = parseValue(now, "Override size:");
         if (effective.isEmpty()) effective = parseValue(now, "Physical size:");
         if (!size.equals(effective)) throw new Exception("تأیید بازگردانی اندازه ناموفق بود؛ مقدار فعلی: " + effective);
+        String densityNow = run("wm density");
+        String effectiveDensity = parseValue(densityNow, "Override density:");
+        if (effectiveDensity.isEmpty()) effectiveDensity = parseValue(densityNow, "Physical density:");
+        if (!density.equals(effectiveDensity)) throw new Exception("تأیید بازگردانی تراکم ناموفق بود؛ مقدار فعلی: " + effectiveDensity);
         prefs.edit().putBoolean("active", false).remove("package").remove("original_size")
             .remove("original_density").remove("target_width").remove("target_height")
             .remove("had_size_override").remove("had_density_override").apply();
