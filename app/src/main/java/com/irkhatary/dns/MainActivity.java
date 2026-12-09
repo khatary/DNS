@@ -12,6 +12,8 @@ import android.content.IntentFilter;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.content.pm.PackageManager;
 import android.Manifest;
 import android.view.WindowManager;
@@ -38,6 +40,12 @@ public class MainActivity extends Activity {
     private static final int FIRST_NOTIFICATION_PERMISSION_REQUEST = 703;
     private static final int SHIZUKU_REQUEST_CODE = 1200;
     private final java.util.concurrent.ExecutorService gfxExecutor = Executors.newSingleThreadExecutor();
+    private final java.util.concurrent.ExecutorService ipadExecutor = Executors.newSingleThreadExecutor();
+    private final Handler ipadHandler = new Handler(Looper.getMainLooper());
+    private Runnable ipadMonitorTask;
+    private boolean ipadMonitorBusy = false, ipadRestoring = false, ipadGameSeen = false;
+    private int ipadAwayChecks = 0;
+    private long ipadMonitorStartedAt = 0L;
     private final rikka.shizuku.Shizuku.OnRequestPermissionResultListener shizukuPermissionListener =
         new rikka.shizuku.Shizuku.OnRequestPermissionResultListener() {
             @Override public void onRequestPermissionResult(int requestCode, int grantResult) {
@@ -259,6 +267,45 @@ public class MainActivity extends Activity {
             }});
             return "pending";
         }
+        @android.webkit.JavascriptInterface public String getIpadViewStatus() {
+            android.content.SharedPreferences p = getSharedPreferences("irkhatary_ipad_view", MODE_PRIVATE);
+            if (!p.getBoolean("active", false)) return "inactive";
+            return "active|" + p.getString("package", "") + "|" + p.getInt("target_width", 0) + "|" + p.getInt("target_height", 0);
+        }
+        @android.webkit.JavascriptInterface public String applyIpadView(final String version, final int width, final int height) {
+            if (!shizukuStatus().equals("granted")) return "ابتدا Shizuku را اجرا و مجوز آن را بده.";
+            final String pkg = ShizukuFpsBridge.packageForVersion(version);
+            try { getPackageManager().getPackageInfo(pkg, 0); }
+            catch (PackageManager.NameNotFoundException e) { return "نسخه انتخاب‌شده PUBG روی دستگاه نصب نیست."; }
+            ipadExecutor.execute(new Runnable() { @Override public void run() {
+                ShizukuIpadViewBridge.apply(MainActivity.this, version, width, height, new ShizukuIpadViewBridge.Result() {
+                    @Override public void done(final boolean ok, final String message, final int appliedWidth, final int appliedHeight) {
+                        runOnUiThread(new Runnable() { @Override public void run() {
+                            if (web != null) web.evaluateJavascript("window.onIpadViewResult(" + ok + "," + org.json.JSONObject.quote(message) + "," + appliedWidth + "," + appliedHeight + ")", null);
+                            if (ok) {
+                                startIpadWatchdog(pkg);
+                                ipadHandler.postDelayed(new Runnable() { @Override public void run() { launchPubg(version); }}, 1400L);
+                            }
+                        }});
+                    }
+                });
+            }});
+            return "pending";
+        }
+        @android.webkit.JavascriptInterface public String restoreIpadView() {
+            if (!shizukuStatus().equals("granted")) return "برای بازگردانی، Shizuku را Start کن و مجوز را فعال نگه دار.";
+            ipadExecutor.execute(new Runnable() { @Override public void run() {
+                ShizukuIpadViewBridge.restore(MainActivity.this, new ShizukuIpadViewBridge.Result() {
+                    @Override public void done(final boolean ok, final String message, int width, int height) {
+                        runOnUiThread(new Runnable() { @Override public void run() {
+                            if (ok) stopIpadWatchdog();
+                            if (web != null) web.evaluateJavascript("window.onIpadViewRestoreResult(" + ok + "," + org.json.JSONObject.quote(message) + ")", null);
+                        }});
+                    }
+                });
+            }});
+            return "pending";
+        }
         @android.webkit.JavascriptInterface public String getVpnState() {
             boolean active = DnsVpnService.tunnelActive;
             long elapsed = active ? Math.max(0L, System.currentTimeMillis() - DnsVpnService.tunnelStartedAt) : 0L;
@@ -447,10 +494,81 @@ public class MainActivity extends Activity {
             else Toast.makeText(this, "برای اتصال باید مجوز VPN را تأیید کنید", Toast.LENGTH_LONG).show();
         }
     }
+    private void startIpadWatchdog(final String targetPackage) {
+        if (ipadMonitorTask != null) return;
+        ipadMonitorStartedAt = android.os.SystemClock.elapsedRealtime();
+        ipadGameSeen = false;
+        ipadAwayChecks = 0;
+        ipadMonitorTask = new Runnable() {
+            @Override public void run() {
+                if (!ShizukuIpadViewBridge.isActive(MainActivity.this)) { stopIpadWatchdog(); return; }
+                if (ipadMonitorBusy || !rikka.shizuku.Shizuku.pingBinder()
+                        || rikka.shizuku.Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                    ipadHandler.postDelayed(this, 2500L);
+                    return;
+                }
+                ipadMonitorBusy = true;
+                ipadExecutor.execute(new Runnable() { @Override public void run() {
+                    String top = "";
+                    try { top = ShizukuIpadViewBridge.topPackage(); } catch (Throwable ignored) {}
+                    final String foreground = top;
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        ipadMonitorBusy = false;
+                        if (!ShizukuIpadViewBridge.isActive(MainActivity.this)) { stopIpadWatchdog(); return; }
+                        if (targetPackage.equals(foreground)) {
+                            ipadGameSeen = true;
+                            ipadAwayChecks = 0;
+                        } else if (!foreground.isEmpty()) {
+                            long elapsed = android.os.SystemClock.elapsedRealtime() - ipadMonitorStartedAt;
+                            if (ipadGameSeen || elapsed > 20000L) ipadAwayChecks++;
+                            if (ipadAwayChecks >= 2) {
+                                restoreIpadAutomatically();
+                                return;
+                            }
+                        }
+                        ipadHandler.postDelayed(ipadMonitorTask, 2500L);
+                    }});
+                }});
+            }
+        };
+        ipadHandler.postDelayed(ipadMonitorTask, 2500L);
+    }
+
+    private void restoreIpadAutomatically() {
+        if (ipadRestoring) return;
+        ipadRestoring = true;
+        ipadExecutor.execute(new Runnable() { @Override public void run() {
+            try {
+                ShizukuIpadViewBridge.restore(MainActivity.this);
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    ipadRestoring = false;
+                    stopIpadWatchdog();
+                    if (web != null) web.evaluateJavascript("if(window.onIpadViewAutoRestored){window.onIpadViewAutoRestored();}", null);
+                }});
+            } catch (Throwable e) {
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    ipadRestoring = false;
+                    if (ipadMonitorTask != null) ipadHandler.postDelayed(ipadMonitorTask, 3500L);
+                }});
+            }
+        }});
+    }
+
+    private void stopIpadWatchdog() {
+        if (ipadMonitorTask != null) ipadHandler.removeCallbacks(ipadMonitorTask);
+        ipadMonitorTask = null;
+        ipadMonitorBusy = false;
+        ipadRestoring = false;
+    }
+
     @Override protected void onResume() {
         super.onResume();
         if (pageLoaded && web != null) {
-            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}", null);
+            web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.ipadRefresh){window.ipadRefresh();}", null);
+        }
+        if (ShizukuIpadViewBridge.isActive(this)) {
+            String target = ShizukuIpadViewBridge.targetPackage(this);
+            if (target != null && !target.isEmpty()) startIpadWatchdog(target);
         }
     }
 
