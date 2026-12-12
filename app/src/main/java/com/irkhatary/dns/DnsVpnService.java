@@ -36,6 +36,7 @@ public class DnsVpnService extends VpnService {
     public static final String EXTRA_DOH = "doh";
     private static final String DOH_URL = "https://ir-khatary-dns.samibamry93.workers.dev/dns-query";
     private boolean dohMode = false;
+    private volatile String lastError = "";
     private String activeDns1 = "208.67.222.222";
     private String activeDns2 = "208.67.220.220";
     private static final String CHANNEL = "irkhatary_dns";
@@ -140,6 +141,8 @@ public class DnsVpnService extends VpnService {
             worker = new Thread(new Runnable() { @Override public void run() { readPackets(); } }, "IRK-DNS-TUN");
             worker.start();
         } catch (Exception e) {
+            lastError = e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage());
+            android.util.Log.e("IRK-DNS", "Tunnel start failed", e);
             stopTunnel();
             broadcastState(false);
             stopSelf();
@@ -441,6 +444,8 @@ public class DnsVpnService extends VpnService {
 
     private void broadcastState(boolean connected) {
         Intent i = new Intent(ACTION_STATE);
+        i.putExtra("error", connected ? "" : lastError);
+        if (connected) lastError = "";
         i.setPackage(getPackageName());
         i.putExtra("connected", connected);
         i.putExtra("elapsed", connected ? System.currentTimeMillis() - startedAt : 0L);
