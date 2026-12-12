@@ -36,10 +36,24 @@ public class ManagerActivity extends Activity {
  private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setHintTextColor(0xff8894ad);e.setTextColor(Color.WHITE);e.setPadding(dp(12),dp(8),dp(12),dp(8));e.setBackground(bg(0xff1b2540,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(52));p.bottomMargin=dp(10);content.addView(e,p);return e;}
  private Button button(String label,Runnable action){Button b=new Button(this);b.setText(label);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setBackground(bg(0xff315bdb,14));b.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(50));p.bottomMargin=dp(10);content.addView(b,p);return b;}
  private void login(){
+  handler.removeCallbacks(refresh);
   base("IR_Khatary Manager");content.addView(text("ورود مدیر",19,Color.WHITE,true));
-  content.addView(text("برای ورود، کلید مدیریتی سرور را وارد کنید.",13,0xffaebbd4,false));
-  EditText key=field("کلید دسترسی مدیر");key.setInputType(129);
-  button("ورود امن",()->{String k=key.getText().toString().trim();if(k.isEmpty()){toast("کلید را وارد کنید");return;}token=k;request("GET","/admin/stats",null,(data,error)->runOnUiThread(()->{if(error!=null){token="";toast("ورود ناموفق: "+error);}else dashboard(data);}));});
+  content.addView(text("با ایمیل مدیر و رمز عبور وارد شوید.",13,0xffaebbd4,false));
+  EditText email=field("ایمیل مدیر");email.setInputType(33);
+  EditText password=field("رمز عبور");password.setInputType(129);
+  button("ورود امن",()->{
+   String em=email.getText().toString().trim(), pw=password.getText().toString();
+   if(em.isEmpty()||pw.isEmpty()){toast("ایمیل و رمز عبور را وارد کنید");return;}
+   try{
+    JSONObject body=new JSONObject();body.put("email",em);body.put("password",pw);
+    request("POST","/auth/login",body,(data,error)->runOnUiThread(()->{
+     if(error!=null){token="";toast("ورود ناموفق: "+error);return;}
+     token=data.optString("session_token","");
+     if(token.isEmpty()){toast("پاسخ ورود نامعتبر است");return;}
+     loadDashboard();
+    }));
+   }catch(Exception ex){toast("خطا در اطلاعات ورود");}
+  });
  }
  private void dashboard(JSONObject stats){
   base("داشبورد مدیریت");
@@ -89,7 +103,7 @@ public class ManagerActivity extends Activity {
  }
  interface Callback{void done(JSONObject data,String error);}
  private void request(String method,String path,JSONObject body,Callback cb){
-  new Thread(()->{HttpURLConnection c=null;try{c=(HttpURLConnection)new URL(API+path).openConnection();c.setRequestMethod(method);c.setConnectTimeout(12000);c.setReadTimeout(12000);c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Content-Type","application/json");if(body!=null){c.setDoOutput(true);try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}}int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);JSONObject data=new JSONObject(out.toString("UTF-8"));if(code<200||code>=300)cb.done(data,data.optString("error","HTTP "+code));else cb.done(data,null);}catch(Exception e){cb.done(null,e.getMessage()==null?"network_error":e.getMessage());}finally{if(c!=null)c.disconnect();}}).start();
+  new Thread(()->{HttpURLConnection c=null;try{c=(HttpURLConnection)new URL(API+path).openConnection();c.setRequestMethod(method);c.setConnectTimeout(12000);c.setReadTimeout(12000);if(!token.isEmpty())c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Content-Type","application/json");if(body!=null){c.setDoOutput(true);try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}}int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);JSONObject data=new JSONObject(out.toString("UTF-8"));if(code<200||code>=300)cb.done(data,data.optString("error","HTTP "+code));else cb.done(data,null);}catch(Exception e){cb.done(null,e.getMessage()==null?"network_error":e.getMessage());}finally{if(c!=null)c.disconnect();}}).start();
  }
  static class JSONObjectMap extends JSONObject { JSONObjectMap put(String k,String v){try{super.put(k,v);}catch(Exception ignored){}return this;} }
  private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
