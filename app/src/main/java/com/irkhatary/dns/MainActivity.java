@@ -198,6 +198,15 @@ public class MainActivity extends Activity {
     }
 
     public class Bridge {
+        @android.webkit.JavascriptInterface public String getInstallId() {
+            android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+            String id = prefs.getString("analytics_install_id", null);
+            if (id == null || id.isEmpty()) {
+                id = UUID.randomUUID().toString();
+                prefs.edit().putString("analytics_install_id", id).apply();
+            }
+            return id;
+        }
         @android.webkit.JavascriptInterface public String shizukuServiceStatus() {
             try { return rikka.shizuku.Shizuku.pingBinder() ? "connected" : "disconnected"; }
             catch (Throwable e) { return "disconnected"; }
