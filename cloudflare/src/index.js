@@ -25,7 +25,7 @@ async function admin(request, env) {
   if(!env.DB) return false;
   try {
     const hash=await sha256(supplied);
-    const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>datetime('now')").bind(hash).first();
+    const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND datetime(expires_at)>datetime('now')").bind(hash).first();
     return !!row;
   } catch { return false; }
 }
