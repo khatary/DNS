@@ -68,6 +68,10 @@ public class MainActivity extends Activity {
             if (web != null) {
                 boolean isConnected = intent.getBooleanExtra("connected", false);
                 String js = "window.setVpnState(" + isConnected + "," + intent.getLongExtra("elapsed", 0L) + ")";
+                String error = intent.getStringExtra("error");
+                if (!isConnected && error != null && !error.isEmpty()) {
+                    js += ";window.showError(" + JSONObjectQuote("خطای اتصال: " + error) + ")";
+                }
                 if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(js, null);
                 else web.loadUrl("javascript:" + js);
                 if (getPreferences(MODE_PRIVATE).getBoolean("notifications_enabled", false)) showStatusNotification(isConnected);
