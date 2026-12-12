@@ -2,6 +2,17 @@ package com.irkhatary.manager;
 
 import android.app.*;
 import android.os.*;
+import androidx.biometric.BiometricPrompt;
+import androidx.biometric.BiometricManager;
+import androidx.core.content.ContextCompat;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import java.security.KeyStore;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -17,6 +28,8 @@ import java.util.*;
 public class ManagerActivity extends Activity {
  private static final String API="https://ir-khatary-analytics.samibamry93.workers.dev";
  private String token="";
+ private static final String BIO_PREF="manager_biometric", BIO_KEY="irkhatary_manager_bio";
+ private final android.content.SharedPreferences securePrefs;
  private LinearLayout root, content;
  private TextView status;
  private final android.os.Handler handler=new android.os.Handler();
@@ -28,7 +41,11 @@ public class ManagerActivity extends Activity {
  private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  private void base(String title){
   root=column();root.setBackgroundColor(Color.rgb(10,14,28));root.setPadding(dp(18),dp(18),dp(18),dp(18));
-  TextView h=text(title,23,Color.WHITE,true);root.addView(h);
+  LinearLayout header=row();
+  Button gear=new Button(this);gear.setText("⚙");gear.setTextSize(18);gear.setTextColor(Color.WHITE);gear.setAllCaps(false);gear.setBackground(bg(0xff26365d,12));gear.setOnClickListener(v->showSecuritySettings());
+  header.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(46)));
+  TextView h=text(title,21,Color.WHITE,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,-2,1);hp.leftMargin=dp(10);header.addView(h,hp);
+  root.addView(header);
   status=text("IR_Khatary • پنل مدیریت مستقل",12,0xff9aa9c9,false);root.addView(status);
   ScrollView scroll=new ScrollView(this);content=column();scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   setContentView(root);
@@ -66,8 +83,6 @@ public class ManagerActivity extends Activity {
   if(versions!=null && versions.length()>0){JSONObject latest=versions.optJSONObject(0);content.addView(text("آخرین نسخه ثبت‌شده: "+latest.optString("version_name")+"  •  "+latest.optInt("installs")+" دستگاه",16,0xff55e6a5,true));}
   content.addView(text("نسخه‌های نصب‌شده",17,Color.WHITE,true));
   if(versions!=null)for(int i=0;i<versions.length();i++){JSONObject v=versions.optJSONObject(i);content.addView(text("نسخه "+v.optString("version_name")+"  •  "+v.optInt("installs")+" نصب",14,0xffd5def2,false));}
-  content.addView(text("آخرین فعالیت‌ها",17,Color.WHITE,true));
-  JSONArray recent=stats.optJSONArray("recent");if(recent!=null)for(int i=0;i<recent.length();i++){JSONObject v=recent.optJSONObject(i);content.addView(text(v.optString("app_id")+"  |  "+v.optString("version_name")+"\n"+v.optString("last_seen"),12,0xffb7c4df,false));}
   button("مدیریت تبلیغات",()->loadAds());
   button("به‌روزرسانی آمار",()->loadDashboard());
   button("خروج از حساب",()->{token="";login();});
@@ -85,7 +100,7 @@ public class ManagerActivity extends Activity {
   else for(int i=0;i<ads.length();i++){JSONObject ad=ads.optJSONObject(i);final String id=ad.optString("id"),st=ad.optString("status");
    LinearLayout card=column();card.setPadding(dp(12),dp(8),dp(12),dp(8));card.setBackground(bg(0xff1b2540,12));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10);content.addView(card,cp);
    card.addView(text(ad.optString("title"),16,Color.WHITE,true));
-   card.addView(text(ad.optString("placement")+" • "+st+" • نمایش "+ad.optInt("impressions")+" • کلیک "+ad.optInt("clicks"),12,0xffb7c4df,false));
+   card.addView(text(ad.optString("placement")+" • "+ad.optString("media_type","image")+" • "+st+" • نمایش "+ad.optInt("impressions")+" • کلیک "+ad.optInt("clicks"),12,0xffb7c4df,false));
    Button toggle=new Button(this);toggle.setAllCaps(false);toggle.setText(st.equals("active")?"توقف تبلیغ":"فعال‌سازی");toggle.setOnClickListener(v->request("PATCH","/admin/ads/"+id,new JSONObjectMap().put("status",st.equals("active")?"paused":"active"),(x,e)->runOnUiThread(()->{if(e==null)loadAds();else toast(e);})));card.addView(toggle);
    Button del=new Button(this);del.setAllCaps(false);del.setText("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این تبلیغ حذف شود؟").setNegativeButton("لغو",null).setPositiveButton("حذف",(a,b)->request("DELETE","/admin/ads/"+id,null,(x,e)->runOnUiThread(()->loadAds()))).show());card.addView(del);
   }
@@ -96,11 +111,13 @@ public class ManagerActivity extends Activity {
   EditText title=new EditText(this);title.setHint("عنوان تبلیغ");box.addView(title);
   EditText body=new EditText(this);body.setHint("متن تبلیغ");box.addView(body);
   EditText url=new EditText(this);url.setHint("لینک مقصد https://");box.addView(url);
-  EditText image=new EditText(this);image.setHint("لینک تصویر (اختیاری)");box.addView(image);
-  EditText placement=new EditText(this);placement.setHint("محل نمایش: home");placement.setText("home");box.addView(placement);
+  EditText image=new EditText(this);image.setHint("لینک تصویر HTTPS (تبلیغ تصویری)");box.addView(image);
+  EditText video=new EditText(this);video.setHint("لینک ویدیو HTTPS (اختیاری)");box.addView(video);
+  EditText mediaType=new EditText(this);mediaType.setHint("نوع: image یا video");mediaType.setText("image");box.addView(mediaType);
+  EditText placement=new EditText(this);placement.setHint("محل نمایش");placement.setText("ipv6");box.addView(placement);
   EditText end=new EditText(this);end.setHint("تاریخ پایان ISO مثل 2027-01-01T00:00:00.000Z");box.addView(end);
   new AlertDialog.Builder(this).setTitle("تبلیغ جدید").setView(box).setNegativeButton("لغو",null).setPositiveButton("ثبت",(d,w)->{
-   try{JSONObject j=new JSONObject();j.put("title",title.getText().toString());j.put("body",body.getText().toString());j.put("target_url",url.getText().toString());j.put("image_url",image.getText().toString());j.put("placement",placement.getText().toString());j.put("end_at",end.getText().toString());j.put("start_at",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date()));request("POST","/admin/ads",j,(x,e)->runOnUiThread(()->{if(e!=null)toast("خطا: "+e);else{toast("تبلیغ ثبت شد");loadAds();}}));}catch(Exception ex){toast("اطلاعات نامعتبر است");}
+   try{JSONObject j=new JSONObject();j.put("title",title.getText().toString());j.put("body",body.getText().toString());j.put("target_url",url.getText().toString());j.put("image_url",image.getText().toString());j.put("video_url",video.getText().toString());j.put("media_type",mediaType.getText().toString().trim().toLowerCase(Locale.US));j.put("placement",placement.getText().toString());j.put("end_at",end.getText().toString());j.put("start_at",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date()));request("POST","/admin/ads",j,(x,e)->runOnUiThread(()->{if(e!=null)toast("خطا: "+e);else{toast("تبلیغ ثبت شد");loadAds();}}));}catch(Exception ex){toast("اطلاعات نامعتبر است");}
   }).show();
  }
  interface Callback{void done(JSONObject data,String error);}
@@ -109,6 +126,60 @@ public class ManagerActivity extends Activity {
  }
  static class JSONObjectMap extends JSONObject { JSONObjectMap put(String k,String v){try{super.put(k,v);}catch(Exception ignored){}return this;} }
  private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
- @Override public void onCreate(Bundle b){super.onCreate(b);login();}
+ private void showSecuritySettings(){
+  CheckBox enabled=new CheckBox(this);enabled.setText("فعال‌سازی ورود با اثر انگشت");enabled.setTextColor(Color.WHITE);enabled.setButtonTintList(android.content.res.ColorStateList.valueOf(0xff45e6c1));enabled.setChecked(getPreferences(MODE_PRIVATE).getBoolean(BIO_PREF,false));
+  new AlertDialog.Builder(this).setTitle("تنظیمات امنیت").setView(enabled).setNegativeButton("لغو",null).setPositiveButton("ذخیره",(d,w)->{
+   if(!enabled.isChecked()){getPreferences(MODE_PRIVATE).edit().putBoolean(BIO_PREF,false).remove("bio_token").remove("bio_iv").apply();deleteBioKey();toast("ورود با اثر انگشت غیرفعال شد");return;}
+   if(token.isEmpty()){toast("ابتدا یک‌بار با ایمیل و رمز عبور وارد شوید");return;}
+   if(BiometricManager.from(this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)!=BiometricManager.BIOMETRIC_SUCCESS){toast("اثر انگشت در دستگاه تنظیم یا در دسترس نیست");return;}
+   encryptTokenWithBiometric();
+  }).show();
+ }
+ private javax.crypto.SecretKey getBioKey() throws Exception {
+  KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
+  if(ks.containsAlias(BIO_KEY))return (SecretKey)ks.getKey(BIO_KEY,null);
+  KeyGenerator kg=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
+  kg.init(new KeyGenParameterSpec.Builder(BIO_KEY,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+   .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+   .setUserAuthenticationRequired(true).setUserAuthenticationValidityDurationSeconds(-1)
+   .setInvalidatedByBiometricEnrollment(true).build());
+  return kg.generateKey();
+ }
+ private Cipher newBioCipher(boolean encrypt,byte[] iv) throws Exception {
+  Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+  if(encrypt)cipher.init(Cipher.ENCRYPT_MODE,getBioKey());
+  else cipher.init(Cipher.DECRYPT_MODE,getBioKey(),new GCMParameterSpec(128,iv));
+  return cipher;
+ }
+ private void encryptTokenWithBiometric(){
+  try{
+   Cipher cipher=newBioCipher(true,null);
+   BiometricPrompt prompt=new BiometricPrompt(this,ContextCompat.getMainExecutor(this),new BiometricPrompt.AuthenticationCallback(){
+    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){try{
+     Cipher authenticated=result.getCryptoObject().getCipher();byte[] encrypted=authenticated.doFinal(token.getBytes(StandardCharsets.UTF_8));
+     getPreferences(MODE_PRIVATE).edit().putString("bio_token",Base64.encodeToString(encrypted,Base64.NO_WRAP)).putString("bio_iv",Base64.encodeToString(authenticated.getIV(),Base64.NO_WRAP)).putBoolean(BIO_PREF,true).apply();
+     toast("ورود با اثر انگشت فعال شد");
+    }catch(Exception e){toast("ذخیره امن ناموفق بود");}}
+   });
+   prompt.authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("فعال‌سازی ورود با اثر انگشت").setSubtitle("برای ذخیره امن نشست مدیر، اثر انگشت را تأیید کن").setNegativeButtonText("لغو").setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).build(),new BiometricPrompt.CryptoObject(cipher));
+  }catch(Exception e){toast("آماده‌سازی اثر انگشت ناموفق بود: "+e.getMessage());}
+ }
+ private void biometricLogin(){
+  String encrypted=getPreferences(MODE_PRIVATE).getString("bio_token",""),iv=getPreferences(MODE_PRIVATE).getString("bio_iv","");
+  if(encrypted.isEmpty()||iv.isEmpty()){getPreferences(MODE_PRIVATE).edit().putBoolean(BIO_PREF,false).apply();login();return;}
+  try{
+   Cipher cipher=newBioCipher(false,Base64.decode(iv,Base64.NO_WRAP));
+   BiometricPrompt prompt=new BiometricPrompt(this,ContextCompat.getMainExecutor(this),new BiometricPrompt.AuthenticationCallback(){
+    @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){try{
+     token=new String(result.getCryptoObject().getCipher().doFinal(Base64.decode(encrypted,Base64.NO_WRAP)),StandardCharsets.UTF_8);
+     loadDashboard();
+    }catch(Exception e){token="";toast("نشست ذخیره‌شده قابل بازگشایی نیست؛ دوباره وارد شوید");login();}}
+    @Override public void onAuthenticationError(int code,CharSequence msg){if(code==BiometricPrompt.ERROR_NEGATIVE_BUTTON){login();}else toast(String.valueOf(msg));}
+   });
+   prompt.authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("ورود به IR_Khatary Manager").setSubtitle("برای ورود، اثر انگشت را تأیید کن").setNegativeButtonText("ورود با ایمیل و رمز").setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).build(),new BiometricPrompt.CryptoObject(cipher));
+  }catch(Exception e){getPreferences(MODE_PRIVATE).edit().putBoolean(BIO_PREF,false).apply();login();}
+ }
+ private void deleteBioKey(){try{KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);if(ks.containsAlias(BIO_KEY))ks.deleteEntry(BIO_KEY);}catch(Exception ignored){}}
+ @Override public void onCreate(Bundle b){super.onCreate(b);if(getPreferences(MODE_PRIVATE).getBoolean(BIO_PREF,false))biometricLogin();else login();}
  @Override protected void onDestroy(){handler.removeCallbacks(refresh);super.onDestroy();}
 }
