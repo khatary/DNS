@@ -37,6 +37,7 @@ public class DnsVpnService extends VpnService {
     private static final String DOH_URL = "https://ir-khatary-dns.samibamry93.workers.dev/dns-query";
     private boolean dohMode = false;
     private volatile String lastError = "";
+    private volatile String dohError = "";
     private String activeDns1 = "208.67.222.222";
     private String activeDns2 = "208.67.220.220";
     private static final String CHANNEL = "irkhatary_dns";
@@ -128,8 +129,10 @@ public class DnsVpnService extends VpnService {
                     0x07,0x65,0x78,0x61,0x6d,0x70,0x6c,0x65,0x03,0x63,0x6f,0x6d,
                     0x00,0x00,0x01,0x00,0x01
                 };
+                dohError = "";
                 if (forwardDohQuery(probe) == null) {
-                    throw new IllegalStateException("Cloudflare DoH health check failed");
+                    throw new IllegalStateException("Cloudflare DoH: " +
+                            (dohError.isEmpty() ? "پاسخ DNS نامعتبر یا خالی است" : dohError));
                 }
             }
             startedAt = System.currentTimeMillis();
@@ -291,11 +294,14 @@ public class DnsVpnService extends VpnService {
     private byte[] forwardDohQuery(byte[] query) {
         HttpURLConnection connection = null;
         try {
-            if (query == null || query.length < 12 || query.length > 4096) return null;
+            if (query == null || query.length < 12 || query.length > 4096) {
+                dohError = "درخواست DNS از نظر اندازه نامعتبر است";
+                return null;
+            }
             connection = (HttpURLConnection) new URL(DOH_URL).openConnection();
             connection.setRequestMethod("POST");
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(8000);
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/dns-message");
             connection.setRequestProperty("Accept", "application/dns-message");
@@ -304,22 +310,62 @@ public class DnsVpnService extends VpnService {
             out.write(query);
             out.flush();
             out.close();
-            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+
+            int status = connection.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK) {
+                String detail = "";
+                InputStream error = connection.getErrorStream();
+                if (error != null) {
+                    try {
+                        java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
+                        byte[] b = new byte[128];
+                        int n;
+                        while ((n = error.read(b)) != -1 && body.size() < 256) body.write(b, 0, n);
+                        detail = new String(body.toByteArray(), "UTF-8").replaceAll("[\\r\\n]+", " ").trim();
+                    } finally { error.close(); }
+                }
+                dohError = "HTTP " + status + (detail.isEmpty() ? "" : " - " + detail);
+                return null;
+            }
+
             String type = connection.getContentType();
-            if (type == null || !type.toLowerCase(java.util.Locale.US).contains("application/dns-message")) return null;
+            if (type == null || !type.toLowerCase(java.util.Locale.US).contains("application/dns-message")) {
+                dohError = "نوع پاسخ Worker نامعتبر است: " + String.valueOf(type);
+                return null;
+            }
+
             InputStream in = connection.getInputStream();
             java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
             byte[] buffer = new byte[1024];
             int count;
             while ((count = in.read(buffer)) != -1) {
-                if (bytes.size() + count > 4096) { in.close(); return null; }
+                if (bytes.size() + count > 4096) {
+                    in.close();
+                    dohError = "پاسخ DNS بیش از حد بزرگ است";
+                    return null;
+                }
                 bytes.write(buffer, 0, count);
             }
             in.close();
+
             byte[] answer = bytes.toByteArray();
-            if (answer.length < 12 || answer[0] != query[0] || answer[1] != query[1] || (answer[2] & 0x80) == 0) return null;
+            if (answer.length < 12) {
+                dohError = "پاسخ DNS کوتاه یا خالی است";
+                return null;
+            }
+            if (answer[0] != query[0] || answer[1] != query[1]) {
+                dohError = "شناسه پاسخ DNS با درخواست مطابقت ندارد";
+                return null;
+            }
+            if ((answer[2] & 0x80) == 0) {
+                dohError = "پاسخ Worker پرچم DNS Response ندارد";
+                return null;
+            }
+            dohError = "";
             return answer;
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            dohError = e.getClass().getSimpleName() +
+                    (e.getMessage() == null ? "" : ": " + e.getMessage());
             return null;
         } finally {
             if (connection != null) connection.disconnect();
