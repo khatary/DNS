@@ -118,6 +118,16 @@ public class DnsVpnService extends VpnService {
             // before applying the systemExempted foreground-service type.
             startForeground(4107, nb.build());
             running.set(true);
+            if (dohMode) {
+                byte[] probe = new byte[] {
+                    0x12,0x34,0x01,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,
+                    0x07,0x65,0x78,0x61,0x6d,0x70,0x6c,0x65,0x03,0x63,0x6f,0x6d,
+                    0x00,0x00,0x01,0x00,0x01
+                };
+                if (forwardDohQuery(probe) == null) {
+                    throw new IllegalStateException("Cloudflare DoH health check failed");
+                }
+            }
             startedAt = System.currentTimeMillis();
             tunnelDns1 = activeDns1;
             tunnelDns2 = activeDns2;
