@@ -1,8 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
  <uses-permission android:name="android.permission.INTERNET"/>
- <application android:allowBackup="false" android:label="IR_Khatary Manager" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="true">
+ <application
+  android:allowBackup="false"
+  android:label="IR_Khatary Manager"
+  android:icon="@mipmap/ic_launcher"
+  android:roundIcon="@mipmap/ic_launcher"
+  android:usesCleartextTraffic="false"
+  android:theme="@android:style/Theme.Material.NoActionBar"
+  android:supportsRtl="true">
   <activity android:name=".ManagerActivity" android:exported="true">
-   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
   </activity>
  </application>
 </manifest>
