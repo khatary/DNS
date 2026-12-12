@@ -15,6 +15,10 @@ import java.net.DatagramSocket;
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -29,6 +33,9 @@ public class DnsVpnService extends VpnService {
     public static final String ACTION_STATE = "com.irkhatary.dns.STATE";
     public static final String EXTRA_DNS1 = "dns1";
     public static final String EXTRA_DNS2 = "dns2";
+    public static final String EXTRA_DOH = "doh";
+    private static final String DOH_URL = "https://ir-khatary-dns.samibamry93.workers.dev/dns-query";
+    private boolean dohMode = false;
     private String activeDns1 = "208.67.222.222";
     private String activeDns2 = "208.67.220.220";
     private static final String CHANNEL = "irkhatary_dns";
@@ -51,8 +58,9 @@ public class DnsVpnService extends VpnService {
             return START_NOT_STICKY;
         }
         if (!running.get()) {
-            activeDns1 = validDns(intent == null ? null : intent.getStringExtra(EXTRA_DNS1), "208.67.222.222");
-            activeDns2 = validDns(intent == null ? null : intent.getStringExtra(EXTRA_DNS2), "208.67.220.220");
+            dohMode = intent != null && intent.getBooleanExtra(EXTRA_DOH, false);
+            activeDns1 = dohMode ? "10.7.0.1" : validDns(intent == null ? null : intent.getStringExtra(EXTRA_DNS1), "208.67.222.222");
+            activeDns2 = dohMode ? "10.7.0.1" : validDns(intent == null ? null : intent.getStringExtra(EXTRA_DNS2), "208.67.220.220");
             startTunnel();
         }
         return START_STICKY;
@@ -98,6 +106,12 @@ public class DnsVpnService extends VpnService {
                     .addRoute(dns1, dns1 instanceof Inet6Address ? 128 : 32)
                     .addRoute(dns2, dns2 instanceof Inet6Address ? 128 : 32)
                     .setMtu(1500);
+            if (dohMode) {
+                b.addDnsServer(InetAddress.getByName("fd00:7::1"));
+                b.addRoute(InetAddress.getByName("fd00:7::1"), 128);
+                // The app must bypass its own VPN so HTTPS requests to the DoH Worker do not loop.
+                try { b.addDisallowedApplication(getPackageName()); } catch (Exception ignored) {}
+            }
             tun = b.establish();
             if (tun == null) throw new IllegalStateException("VPN interface could not be established");
             // Establish the VPN first so Android recognizes this as an active VPN
@@ -219,6 +233,7 @@ public class DnsVpnService extends VpnService {
     }
 
     private byte[] forwardQuery(byte[] query, InetAddress target) {
+        if (dohMode) return forwardDohQuery(query);
         DatagramSocket s = null;
         try {
             s = new DatagramSocket();
@@ -257,6 +272,44 @@ public class DnsVpnService extends VpnService {
         }
     }
 
+    private byte[] forwardDohQuery(byte[] query) {
+        HttpURLConnection connection = null;
+        try {
+            if (query == null || query.length < 12 || query.length > 4096) return null;
+            connection = (HttpURLConnection) new URL(DOH_URL).openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(5000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/dns-message");
+            connection.setRequestProperty("Accept", "application/dns-message");
+            connection.setFixedLengthStreamingMode(query.length);
+            OutputStream out = connection.getOutputStream();
+            out.write(query);
+            out.flush();
+            out.close();
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            String type = connection.getContentType();
+            if (type == null || !type.toLowerCase(java.util.Locale.US).contains("application/dns-message")) return null;
+            InputStream in = connection.getInputStream();
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[1024];
+            int count;
+            while ((count = in.read(buffer)) != -1) {
+                if (bytes.size() + count > 4096) { in.close(); return null; }
+                bytes.write(buffer, 0, count);
+            }
+            in.close();
+            byte[] answer = bytes.toByteArray();
+            if (answer.length < 12 || answer[0] != query[0] || answer[1] != query[1] || (answer[2] & 0x80) == 0) return null;
+            return answer;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
     private InetAddress otherResolver(InetAddress failed) {
         try {
             InetAddress first = InetAddress.getByName(activeDns1);
@@ -270,6 +323,10 @@ public class DnsVpnService extends VpnService {
     }
 
     private boolean isActiveTarget(InetAddress target) {
+        if (dohMode) {
+            try { return target.equals(InetAddress.getByName("10.7.0.1")) || target.equals(InetAddress.getByName("fd00:7::1")); }
+            catch (Exception ignored) { return false; }
+        }
         try {
             return target.equals(InetAddress.getByName(activeDns1)) || target.equals(InetAddress.getByName(activeDns2));
         } catch (Exception ignored) { return false; }
