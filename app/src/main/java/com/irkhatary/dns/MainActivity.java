@@ -98,15 +98,38 @@ public class MainActivity extends Activity {
         setContentView(web);
         requestNotificationPermissionOnFirstLaunch();
         web.loadUrl("file:///android_asset/index.html");
-        sendAnalyticsHeartbeat();
+        requestAnalyticsConsentIfNeeded();
         IntentFilter filter = new IntentFilter(DnsVpnService.ACTION_STATE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(stateReceiver, filter);
     }
 
 
+    private void requestAnalyticsConsentIfNeeded() {
+        final android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        if (prefs.getBoolean("analytics_consent_decided", false)) {
+            if (prefs.getBoolean("analytics_consent", false)) sendAnalyticsHeartbeat();
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("آمار استفاده و نصب")
+            .setMessage("برای نمایش آمار نصب‌ها و نسخه‌های فعال، برنامه می‌تواند یک شناسه تصادفی ناشناس، نسخه برنامه و زمان آخرین استفاده را به سرور IR_Khatary ارسال کند. شماره تلفن، IMEI، موقعیت مکانی و اطلاعات شخصی ارسال نمی‌شود. موافقت اختیاری است.")
+            .setCancelable(false)
+            .setPositiveButton("موافقم", (dialog, which) -> {
+                prefs.edit().putBoolean("analytics_consent_decided", true)
+                    .putBoolean("analytics_consent", true).apply();
+                sendAnalyticsHeartbeat();
+            })
+            .setNegativeButton("موافق نیستم", (dialog, which) -> {
+                prefs.edit().putBoolean("analytics_consent_decided", true)
+                    .putBoolean("analytics_consent", false).apply();
+            })
+            .show();
+    }
+
     private void sendAnalyticsHeartbeat() {
         final android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        if (!prefs.getBoolean("analytics_consent", false)) return;
         final long lastSent = prefs.getLong("analytics_last_success", 0L);
         if (System.currentTimeMillis() - lastSent < ANALYTICS_INTERVAL_MS) return;
 
@@ -687,6 +710,7 @@ public class MainActivity extends Activity {
         if (pageLoaded && web != null) {
             web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.ipadRefresh){window.ipadRefresh();}", null);
         }
+        if (getPreferences(MODE_PRIVATE).getBoolean("analytics_consent", false)) sendAnalyticsHeartbeat();
         // Global iPad View remains active while the floating controller is enabled.
         // Do not restore it merely because the user returns to this app.
     }
