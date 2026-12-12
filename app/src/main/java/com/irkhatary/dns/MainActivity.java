@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private static final long ANALYTICS_INTERVAL_MS = 6L * 60L * 60L * 1000L;
     private String pendingPrimary = "1.1.1.1";
     private String pendingSecondary = "1.0.0.1";
+    private boolean pendingDoh = false;
     private static final String CHANNEL_ID = "irkhatary_dns_status";
     private static final int NOTIFICATION_ID = 8152;
     private static final int FIRST_NOTIFICATION_PERMISSION_REQUEST = 703;
@@ -471,9 +472,17 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface public void connect(final String primary, final String secondary) {
             runOnUiThread(new Runnable() { @Override public void run() {
                 Intent prep = VpnService.prepare(MainActivity.this);
-                pendingPrimary = primary; pendingSecondary = secondary;
+                pendingPrimary = primary; pendingSecondary = secondary; pendingDoh = false;
                 if (prep != null) startActivityForResult(prep, VPN_REQUEST);
-                else startVpn(primary, secondary);
+                else startVpn(primary, secondary, false);
+            }});
+        }
+        @android.webkit.JavascriptInterface public void connectDoH() {
+            runOnUiThread(new Runnable() { @Override public void run() {
+                Intent prep = VpnService.prepare(MainActivity.this);
+                pendingPrimary = "10.7.0.1"; pendingSecondary = "10.7.0.1"; pendingDoh = true;
+                if (prep != null) startActivityForResult(prep, VPN_REQUEST);
+                else startVpn(pendingPrimary, pendingSecondary, true);
             }});
         }
         @android.webkit.JavascriptInterface public void disconnect() {
@@ -615,17 +624,18 @@ public class MainActivity extends Activity {
 
     private String JSONObjectQuote(String value) { return "\"" + value.replace("\\\\", "\\\\\\\\").replace("\"", "\\\\\"") + "\""; }
 
-    private void startVpn(String primary, String secondary) {
+    private void startVpn(String primary, String secondary, boolean doh) {
         Intent i = new Intent(this, DnsVpnService.class);
         i.setAction(DnsVpnService.ACTION_START);
         i.putExtra(DnsVpnService.EXTRA_DNS1, primary);
         i.putExtra(DnsVpnService.EXTRA_DNS2, secondary);
+        i.putExtra(DnsVpnService.EXTRA_DOH, doh);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == VPN_REQUEST) {
-            if (resultCode == RESULT_OK) startVpn(pendingPrimary, pendingSecondary);
+            if (resultCode == RESULT_OK) startVpn(pendingPrimary, pendingSecondary, pendingDoh);
             else Toast.makeText(this, "برای اتصال باید مجوز VPN را تأیید کنید", Toast.LENGTH_LONG).show();
         }
     }
