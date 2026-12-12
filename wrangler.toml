@@ -1,0 +1,3 @@
+name = "ir-khatary-analytics"
+main = "cloudflare/src/index.js"
+compatibility_date = "2026-12-12"
