@@ -25,6 +25,10 @@ import android.widget.Toast;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.OutputStream;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -33,6 +37,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean pageLoaded = false;
     private final ExecutorService scanner = Executors.newFixedThreadPool(8);
+    private final ExecutorService analyticsExecutor = Executors.newSingleThreadExecutor();
+    private static final String ANALYTICS_URL = "https://ir-khatary-analytics.samibamry93.workers.dev/api/v1/heartbeat";
+    private static final long ANALYTICS_INTERVAL_MS = 6L * 60L * 60L * 1000L;
     private String pendingPrimary = "1.1.1.1";
     private String pendingSecondary = "1.0.0.1";
     private static final String CHANNEL_ID = "irkhatary_dns_status";
@@ -91,11 +98,69 @@ public class MainActivity extends Activity {
         setContentView(web);
         requestNotificationPermissionOnFirstLaunch();
         web.loadUrl("file:///android_asset/index.html");
+        sendAnalyticsHeartbeat();
         IntentFilter filter = new IntentFilter(DnsVpnService.ACTION_STATE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(stateReceiver, filter);
     }
 
+
+    private void sendAnalyticsHeartbeat() {
+        final android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        final long lastSent = prefs.getLong("analytics_last_success", 0L);
+        if (System.currentTimeMillis() - lastSent < ANALYTICS_INTERVAL_MS) return;
+
+        String installId = prefs.getString("analytics_install_id", null);
+        if (installId == null || installId.isEmpty()) {
+            installId = UUID.randomUUID().toString();
+            prefs.edit().putString("analytics_install_id", installId).apply();
+        }
+        final String stableInstallId = installId;
+
+        analyticsExecutor.execute(new Runnable() {
+            @Override public void run() {
+                HttpURLConnection connection = null;
+                try {
+                    android.content.pm.PackageInfo packageInfo =
+                        getPackageManager().getPackageInfo(getPackageName(), 0);
+                    String versionName = packageInfo.versionName == null ? "unknown" : packageInfo.versionName;
+                    long versionCode = Build.VERSION.SDK_INT >= 28
+                        ? packageInfo.getLongVersionCode() : packageInfo.versionCode;
+
+                    org.json.JSONObject payload = new org.json.JSONObject();
+                    payload.put("install_id", stableInstallId);
+                    payload.put("app_id", getPackageName());
+                    payload.put("version_name", versionName);
+                    payload.put("version_code", versionCode);
+
+                    connection = (HttpURLConnection) new URL(ANALYTICS_URL).openConnection();
+                    connection.setRequestMethod("POST");
+                    connection.setConnectTimeout(10000);
+                    connection.setReadTimeout(10000);
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    byte[] body = payload.toString().getBytes("UTF-8");
+                    connection.setFixedLengthStreamingMode(body.length);
+                    OutputStream output = connection.getOutputStream();
+                    try {
+                        output.write(body);
+                        output.flush();
+                    } finally {
+                        output.close();
+                    }
+
+                    int status = connection.getResponseCode();
+                    if (status >= 200 && status < 300) {
+                        prefs.edit().putLong("analytics_last_success", System.currentTimeMillis()).apply();
+                    }
+                } catch (Exception ignored) {
+                    // Retry on a later app launch; analytics must never interrupt app use.
+                } finally {
+                    if (connection != null) connection.disconnect();
+                }
+            }
+        });
+    }
 
     private void requestNotificationPermissionOnFirstLaunch() {
         if (Build.VERSION.SDK_INT < 33) return;
@@ -629,6 +694,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Exception ignored) {}
         gfxExecutor.shutdownNow();
+        analyticsExecutor.shutdown();
         try { unregisterReceiver(stateReceiver); } catch (Exception ignored) {}
         if (web != null) web.destroy();
         super.onDestroy();
