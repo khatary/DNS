@@ -42,8 +42,8 @@ export default {
     try {
      const [total,fresh,active,versions,recent] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) total FROM installations").first(),
-      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE first_seen >= datetime('now','-1 day')").first(),
-      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE last_seen >= datetime('now','-30 day')").first(),
+      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE datetime(first_seen) >= datetime('now','-1 day')").first(),
+      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE datetime(last_seen) >= datetime('now','-30 day')").first(),
       env.DB.prepare("SELECT version_name,version_code,COUNT(*) installs FROM installations GROUP BY version_name,version_code ORDER BY version_code DESC").all(),
       env.DB.prepare("SELECT app_id,version_name,last_seen FROM installations ORDER BY last_seen DESC LIMIT 20").all()
      ]);
