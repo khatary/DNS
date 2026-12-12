@@ -3,6 +3,7 @@ package com.irkhatary.manager;
 import android.app.*;
 import android.os.*;
 import androidx.biometric.BiometricPrompt;
+import androidx.fragment.app.FragmentActivity;
 import androidx.biometric.BiometricManager;
 import androidx.core.content.ContextCompat;
 import javax.crypto.Cipher;
@@ -25,7 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-public class ManagerActivity extends Activity {
+public class ManagerActivity extends FragmentActivity {
  private static final String API="https://ir-khatary-analytics.samibamry93.workers.dev";
  private String token="";
  private static final String BIO_PREF="manager_biometric", BIO_KEY="irkhatary_manager_bio";
