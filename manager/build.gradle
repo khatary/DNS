@@ -1,4 +1,5 @@
 plugins { id 'com.android.application' }
+dependencies { implementation 'androidx.biometric:biometric:1.1.0'; implementation 'androidx.core:core:1.15.0' }
 android {
  namespace 'com.irkhatary.manager'
  compileSdk 35
