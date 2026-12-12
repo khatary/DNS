@@ -124,25 +124,33 @@ public class DnsVpnService extends VpnService {
             startForeground(4107, nb.build());
             running.set(true);
             if (dohMode) {
-                byte[] probe = new byte[] {
-                    0x12,0x34,0x01,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,
-                    0x07,0x65,0x78,0x61,0x6d,0x70,0x6c,0x65,0x03,0x63,0x6f,0x6d,
-                    0x00,0x00,0x01,0x00,0x01
-                };
-                dohError = "";
-                if (forwardDohQuery(probe) == null) {
-                    throw new IllegalStateException("Cloudflare DoH: " +
-                            (dohError.isEmpty() ? "پاسخ DNS نامعتبر یا خالی است" : dohError));
-                }
+                // Do not perform HTTPS/DoH I/O on Android's main thread.
+                // Keep the VPN startup responsive, then validate the Worker in the background.
+                worker = new Thread(new Runnable() {
+                    @Override public void run() {
+                        byte[] probe = new byte[] {
+                            0x12,0x34,0x01,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,
+                            0x07,0x65,0x78,0x61,0x6d,0x70,0x6c,0x65,0x03,0x63,0x6f,0x6d,
+                            0x00,0x00,0x01,0x00,0x01
+                        };
+                        dohError = "";
+                        if (!running.get()) return;
+                        if (forwardDohQuery(probe) == null) {
+                            lastError = "Cloudflare DoH: " +
+                                    (dohError.isEmpty() ? "پاسخ DNS نامعتبر یا خالی است" : dohError);
+                            android.util.Log.e("IR-DNS", lastError);
+                            stopTunnel();
+                            broadcastState(false);
+                            stopSelf();
+                            return;
+                        }
+                        if (running.get()) markTunnelConnected();
+                    }
+                }, "IRK-DOH-CHECK");
+                worker.start();
+            } else {
+                markTunnelConnected();
             }
-            startedAt = System.currentTimeMillis();
-            tunnelDns1 = activeDns1;
-            tunnelDns2 = activeDns2;
-            tunnelStartedAt = startedAt;
-            tunnelActive = true;
-            broadcastState(true);
-            worker = new Thread(new Runnable() { @Override public void run() { readPackets(); } }, "IRK-DNS-TUN");
-            worker.start();
         } catch (Exception e) {
             lastError = e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage());
             android.util.Log.e("IRK-DNS", "Tunnel start failed", e);
@@ -150,6 +158,19 @@ public class DnsVpnService extends VpnService {
             broadcastState(false);
             stopSelf();
         }
+    }
+
+    private void markTunnelConnected() {
+        startedAt = System.currentTimeMillis();
+        tunnelDns1 = activeDns1;
+        tunnelDns2 = activeDns2;
+        tunnelStartedAt = startedAt;
+        tunnelActive = true;
+        broadcastState(true);
+        worker = new Thread(new Runnable() {
+            @Override public void run() { readPackets(); }
+        }, "IRK-DNS-TUN");
+        worker.start();
     }
 
     private void readPackets() {
