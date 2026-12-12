@@ -88,11 +88,11 @@ export default {
     const b=await parseBody(request); if(!b) return json({ok:false,error:"invalid_json"},400);
     const title=String(b.title||"").trim().slice(0,120), body=String(b.body||"").trim().slice(0,1000);
     const placement=String(b.placement||"home").trim().slice(0,40), target=String(b.target_url||"").trim().slice(0,1000);
-    const image=String(b.image_url||"").trim().slice(0,1000), cta=String(b.cta||"مشاهده").trim().slice(0,40);
+    const image=String(b.image_url||"").trim().slice(0,1000), video=String(b.video_url||"").trim().slice(0,1000), mediaType=String(b.media_type||(video?"video":"image")).trim().slice(0,12), cta=String(b.cta||"مشاهده").trim().slice(0,40);
     const start=String(b.start_at||iso()), end=String(b.end_at||"");
-    if(!title || !target || !/^https:\/\//i.test(target) || (image && !/^https:\/\//i.test(image)) || !end || Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end)) || Date.parse(end)<=Date.parse(start)) return json({ok:false,error:"invalid_ad_fields"},400);
+    if(!title || !target || !/^https:\/\//i.test(target) || (image && !/^https:\/\//i.test(image)) || (video && !/^https:\/\//i.test(video)) || !["image","video"].includes(mediaType) || (mediaType==="video"&&!video) || (mediaType==="image"&&!image) || !end || Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end)) || Date.parse(end)<=Date.parse(start)) return json({ok:false,error:"invalid_ad_fields"},400);
     const id=crypto.randomUUID(), now=iso();
-    await env.DB.prepare("INSERT INTO ads (id,title,body,image_url,target_url,placement,cta,start_at,end_at,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,'active',?)").bind(id,title,body,image,target,placement,cta,start,end,now).run();
+    await env.DB.prepare("INSERT INTO ads (id,title,body,image_url,video_url,media_type,target_url,placement,cta,start_at,end_at,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'active',?)").bind(id,title,body,image,video,mediaType,target,placement,cta,start,end,now).run();
     return json({ok:true,id});
    }
    const adMatch=path.match(/^\/admin\/ads\/([0-9a-f-]+)$/i);
@@ -109,7 +109,7 @@ export default {
   }
   if (request.method==="GET" && path==="/api/v1/ads") {
    const placement=String(url.searchParams.get("placement")||"home").slice(0,40), now=iso();
-   const rows=await env.DB.prepare("SELECT id,title,body,image_url,target_url,placement,cta FROM ads WHERE status='active' AND placement=? AND start_at<=? AND end_at>? ORDER BY created_at DESC").bind(placement,now,now).all();
+   const rows=await env.DB.prepare("SELECT id,title,body,image_url,video_url,media_type,target_url,placement,cta FROM ads WHERE status='active' AND placement=? AND start_at<=? AND end_at>? ORDER BY created_at DESC").bind(placement,now,now).all();
    return json({ok:true,ads:rows.results||[]});
   }
   const metric=path.match(/^\/api\/v1\/ads\/([0-9a-f-]+)\/(impression|click)$/i);
