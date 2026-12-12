@@ -19,7 +19,7 @@ async function sha256(value) {
   return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 async function admin(request, env) {
-  const supplied=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+  const supplied=(request.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
   if(!supplied) return false;
   if(env.ADMIN_TOKEN && safeEqual(supplied,env.ADMIN_TOKEN)) return true;
   if(!env.DB) return false;
