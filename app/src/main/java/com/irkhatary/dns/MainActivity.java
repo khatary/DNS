@@ -131,7 +131,17 @@ public class MainActivity extends Activity {
         final android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
         if (!prefs.getBoolean("analytics_consent", false)) return;
         final long lastSent = prefs.getLong("analytics_last_success", 0L);
-        if (System.currentTimeMillis() - lastSent < ANALYTICS_INTERVAL_MS) return;
+        final long currentVersionCode;
+        final String currentVersionName;
+        try {
+            android.content.pm.PackageInfo currentInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            currentVersionName = currentInfo.versionName == null ? "unknown" : currentInfo.versionName;
+            currentVersionCode = Build.VERSION.SDK_INT >= 28
+                ? currentInfo.getLongVersionCode() : currentInfo.versionCode;
+        } catch (Exception ignored) { return; }
+        long lastReportedVersion = prefs.getLong("analytics_last_version_code", -1L);
+        if (System.currentTimeMillis() - lastSent < ANALYTICS_INTERVAL_MS
+                && currentVersionCode == lastReportedVersion) return;
 
         String installId = prefs.getString("analytics_install_id", null);
         if (installId == null || installId.isEmpty()) {
@@ -144,17 +154,11 @@ public class MainActivity extends Activity {
             @Override public void run() {
                 HttpURLConnection connection = null;
                 try {
-                    android.content.pm.PackageInfo packageInfo =
-                        getPackageManager().getPackageInfo(getPackageName(), 0);
-                    String versionName = packageInfo.versionName == null ? "unknown" : packageInfo.versionName;
-                    long versionCode = Build.VERSION.SDK_INT >= 28
-                        ? packageInfo.getLongVersionCode() : packageInfo.versionCode;
-
                     org.json.JSONObject payload = new org.json.JSONObject();
                     payload.put("install_id", stableInstallId);
                     payload.put("app_id", getPackageName());
-                    payload.put("version_name", versionName);
-                    payload.put("version_code", versionCode);
+                    payload.put("version_name", currentVersionName);
+                    payload.put("version_code", currentVersionCode);
 
                     connection = (HttpURLConnection) new URL(ANALYTICS_URL).openConnection();
                     connection.setRequestMethod("POST");
@@ -174,7 +178,8 @@ public class MainActivity extends Activity {
 
                     int status = connection.getResponseCode();
                     if (status >= 200 && status < 300) {
-                        prefs.edit().putLong("analytics_last_success", System.currentTimeMillis()).apply();
+                        prefs.edit().putLong("analytics_last_success", System.currentTimeMillis())
+                            .putLong("analytics_last_version_code", currentVersionCode).apply();
                     }
                 } catch (Exception ignored) {
                     // Retry on a later app launch; analytics must never interrupt app use.
