@@ -62,8 +62,10 @@ public class ManagerActivity extends Activity {
   addMetric(cards,"نصب جدید ۲۴ ساعت",stats.optInt("new_24h"));
   content.addView(cards);
   LinearLayout cards2=row();addMetric(cards2,"فعال در ۳۰ روز",stats.optInt("active_30d"));content.addView(cards2);
+  JSONArray versions=stats.optJSONArray("versions");
+  if(versions!=null && versions.length()>0){JSONObject latest=versions.optJSONObject(0);content.addView(text("آخرین نسخه ثبت‌شده: "+latest.optString("version_name")+"  •  "+latest.optInt("installs")+" دستگاه",16,0xff55e6a5,true));}
   content.addView(text("نسخه‌های نصب‌شده",17,Color.WHITE,true));
-  JSONArray versions=stats.optJSONArray("versions");if(versions!=null)for(int i=0;i<versions.length();i++){JSONObject v=versions.optJSONObject(i);content.addView(text("نسخه "+v.optString("version_name")+"  •  "+v.optInt("installs")+" نصب",14,0xffd5def2,false));}
+  if(versions!=null)for(int i=0;i<versions.length();i++){JSONObject v=versions.optJSONObject(i);content.addView(text("نسخه "+v.optString("version_name")+"  •  "+v.optInt("installs")+" نصب",14,0xffd5def2,false));}
   content.addView(text("آخرین فعالیت‌ها",17,Color.WHITE,true));
   JSONArray recent=stats.optJSONArray("recent");if(recent!=null)for(int i=0;i<recent.length();i++){JSONObject v=recent.optJSONObject(i);content.addView(text(v.optString("app_id")+"  |  "+v.optString("version_name")+"\n"+v.optString("last_seen"),12,0xffb7c4df,false));}
   button("مدیریت تبلیغات",()->loadAds());
