@@ -1,7 +1,23 @@
 plugins { id 'com.android.application' }
-dependencies { implementation 'androidx.biometric:biometric:1.1.0'; implementation 'androidx.core:core:1.15.0' }
+
+configurations.configureEach {
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
+}
+
+dependencies {
+    implementation 'androidx.biometric:biometric:1.1.0'
+    implementation 'androidx.core:core:1.15.0'
+}
+
 android {
- namespace 'com.irkhatary.manager'
- compileSdk 35
- defaultConfig { applicationId 'com.irkhatary.manager'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0.0' }
+    namespace 'com.irkhatary.manager'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.irkhatary.manager'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
 }
