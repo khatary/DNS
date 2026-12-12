@@ -8,13 +8,26 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { ...cors, "content-type": "application/json; charset=utf-8" }
 });
 const iso = () => new Date().toISOString();
+function safeEqual(left, right) {
+  const a=new TextEncoder().encode(String(left||"")), b=new TextEncoder().encode(String(right||""));
+  if(a.length!==b.length) return false;
+  let diff=0; for(let i=0;i<a.length;i++) diff|=a[i]^b[i];
+  return diff===0;
+}
+async function sha256(value) {
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
 async function admin(request, env) {
-  const expected = env.ADMIN_TOKEN;
-  const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (!expected || supplied.length !== expected.length) return false;
-  const a = new TextEncoder().encode(supplied), b = new TextEncoder().encode(expected);
-  let diff = 0; for (let i=0;i<a.length;i++) diff |= a[i] ^ b[i];
-  return diff === 0;
+  const supplied=(request.headers.get("authorization")||"").replace(/^Bearer\\s+/i,"");
+  if(!supplied) return false;
+  if(env.ADMIN_TOKEN && safeEqual(supplied,env.ADMIN_TOKEN)) return true;
+  if(!env.DB) return false;
+  try {
+    const hash=await sha256(supplied);
+    const row=await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>datetime('now')").bind(hash).first();
+    return !!row;
+  } catch { return false; }
 }
 const parseBody = async request => { try { return await request.json(); } catch { return null; } };
 export default {
@@ -22,6 +35,23 @@ export default {
   const url = new URL(request.url), path = url.pathname;
   if (request.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
   if (request.method === "GET" && path === "/health") return json({ok:true,service:"ir-khatary-analytics"});
+  if (request.method === "POST" && path === "/auth/login") {
+   if(!env.DB || !env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) return json({ok:false,error:"login_not_configured"},503);
+   const b=await parseBody(request);
+   if(!b) return json({ok:false,error:"invalid_json"},400);
+   const email=String(b.email||"").trim().toLowerCase();
+   const password=String(b.password||"");
+   if(!safeEqual(email,String(env.ADMIN_EMAIL).trim().toLowerCase()) || !safeEqual(password,env.ADMIN_PASSWORD)) return json({ok:false,error:"invalid_credentials"},401);
+   const bytes=new Uint8Array(32); crypto.getRandomValues(bytes);
+   const session=[...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");
+   const hash=await sha256(session);
+   const expires=new Date(Date.now()+12*60*60*1000).toISOString();
+   try {
+    await env.DB.prepare("INSERT INTO admin_sessions (token_hash,expires_at,created_at) VALUES (?,?,?)").bind(hash,expires,iso()).run();
+    return json({ok:true,session_token:session,expires_at:expires});
+   } catch { return json({ok:false,error:"session_create_failed"},500); }
+  }
+
   if (request.method === "POST" && path === "/api/v1/heartbeat") {
    if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
    const body = await parseBody(request); if (!body) return json({ok:false,error:"invalid_json"},400);
