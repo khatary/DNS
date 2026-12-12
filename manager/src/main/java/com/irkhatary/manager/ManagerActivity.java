@@ -29,7 +29,6 @@ public class ManagerActivity extends Activity {
  private static final String API="https://ir-khatary-analytics.samibamry93.workers.dev";
  private String token="";
  private static final String BIO_PREF="manager_biometric", BIO_KEY="irkhatary_manager_bio";
- private final android.content.SharedPreferences securePrefs;
  private LinearLayout root, content;
  private TextView status;
  private final android.os.Handler handler=new android.os.Handler();
