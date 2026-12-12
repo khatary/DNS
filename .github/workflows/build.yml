@@ -28,11 +28,17 @@ jobs:
       - name: Install Android SDK platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+        run: gradle --no-daemon :app:assembleDebug :manager:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: IR-Khatary-DNS-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Upload Manager debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: IR-Khatary-Manager-debug-apk
+          path: manager/build/outputs/apk/debug/manager-debug.apk
           if-no-files-found: error
       - name: Prepare release signing key
         env:
@@ -53,11 +59,18 @@ jobs:
           echo "RELEASE_SIGNING_READY=true" >> "$GITHUB_ENV"
       - name: Build signed release APK
         if: env.RELEASE_SIGNING_READY == 'true'
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon :app:assembleRelease :manager:assembleRelease
       - name: Upload signed release APK
         if: env.RELEASE_SIGNING_READY == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: IR-Khatary-DNS-release-signed
           path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      - name: Upload signed Manager release APK
+        if: env.RELEASE_SIGNING_READY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: IR-Khatary-Manager-release-signed
+          path: manager/build/outputs/apk/release/*.apk
           if-no-files-found: error
