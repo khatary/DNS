@@ -102,10 +102,13 @@ public class DnsVpnService extends VpnService {
             Builder b = new Builder().setSession("IR_Khatary DNS")
                     .addAddress("10.7.0.2", 32)
                     .addAddress("fd00:7::2", 128)
-                    .addDnsServer(dns1).addDnsServer(dns2)
+                    .addDnsServer(dns1)
                     .addRoute(dns1, dns1 instanceof Inet6Address ? 128 : 32)
-                    .addRoute(dns2, dns2 instanceof Inet6Address ? 128 : 32)
                     .setMtu(1500);
+            if (!dohMode) {
+                b.addDnsServer(dns2);
+                b.addRoute(dns2, dns2 instanceof Inet6Address ? 128 : 32);
+            }
             if (dohMode) {
                 b.addDnsServer(InetAddress.getByName("fd00:7::1"));
                 b.addRoute(InetAddress.getByName("fd00:7::1"), 128);
