@@ -28,7 +28,6 @@ import java.net.InetAddress;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.io.OutputStream;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -98,38 +97,33 @@ public class MainActivity extends Activity {
         setContentView(web);
         requestNotificationPermissionOnFirstLaunch();
         web.loadUrl("file:///android_asset/index.html");
-        requestAnalyticsConsentIfNeeded();
+        sendAnalyticsHeartbeat();
         IntentFilter filter = new IntentFilter(DnsVpnService.ACTION_STATE);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(stateReceiver, filter);
     }
 
 
-    private void requestAnalyticsConsentIfNeeded() {
-        final android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
-        if (prefs.getBoolean("analytics_consent_decided", false)) {
-            if (prefs.getBoolean("analytics_consent", false)) sendAnalyticsHeartbeat();
-            return;
+    // Android ID is app-signing-key scoped on Android 8+ and survives uninstall/reinstall
+    // when the app is reinstalled with the same signing key. Hash it so the raw Android ID
+    // is never sent to the analytics endpoint or exposed in the UI.
+    private String getStableDeviceId() {
+        try {
+            String androidId = android.provider.Settings.Secure.getString(
+                getContentResolver(), android.provider.Settings.Secure.ANDROID_ID);
+            if (androidId == null || androidId.isEmpty()) return null;
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(("IR_Khatary_DNS_device_v1:" + androidId).getBytes("UTF-8"));
+            StringBuilder out = new StringBuilder("IRK-");
+            for (int i = 0; i < 12; i++) out.append(String.format(java.util.Locale.US, "%02x", digest[i]));
+            return out.toString();
+        } catch (Exception ignored) {
+            return null;
         }
-        new android.app.AlertDialog.Builder(this)
-            .setTitle("آمار استفاده و نصب")
-            .setMessage("برای نمایش آمار نصب‌ها و نسخه‌های فعال، برنامه می‌تواند یک شناسه تصادفی ناشناس، نسخه برنامه و زمان آخرین استفاده را به سرور IR_Khatary ارسال کند. شماره تلفن، IMEI، موقعیت مکانی و اطلاعات شخصی ارسال نمی‌شود. موافقت اختیاری است.")
-            .setCancelable(false)
-            .setPositiveButton("موافقم", (dialog, which) -> {
-                prefs.edit().putBoolean("analytics_consent_decided", true)
-                    .putBoolean("analytics_consent", true).apply();
-                sendAnalyticsHeartbeat();
-            })
-            .setNegativeButton("موافق نیستم", (dialog, which) -> {
-                prefs.edit().putBoolean("analytics_consent_decided", true)
-                    .putBoolean("analytics_consent", false).apply();
-            })
-            .show();
     }
 
     private void sendAnalyticsHeartbeat() {
         final android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
-        if (!prefs.getBoolean("analytics_consent", false)) return;
         final long lastSent = prefs.getLong("analytics_last_success", 0L);
         final long currentVersionCode;
         final String currentVersionName;
@@ -143,12 +137,8 @@ public class MainActivity extends Activity {
         if (System.currentTimeMillis() - lastSent < ANALYTICS_INTERVAL_MS
                 && currentVersionCode == lastReportedVersion) return;
 
-        String installId = prefs.getString("analytics_install_id", null);
-        if (installId == null || installId.isEmpty()) {
-            installId = UUID.randomUUID().toString();
-            prefs.edit().putString("analytics_install_id", installId).apply();
-        }
-        final String stableInstallId = installId;
+        final String stableInstallId = getStableDeviceId();
+        if (stableInstallId == null || stableInstallId.isEmpty()) return;
 
         analyticsExecutor.execute(new Runnable() {
             @Override public void run() {
@@ -204,13 +194,8 @@ public class MainActivity extends Activity {
 
     public class Bridge {
         @android.webkit.JavascriptInterface public String getInstallId() {
-            android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
-            String id = prefs.getString("analytics_install_id", null);
-            if (id == null || id.isEmpty()) {
-                id = UUID.randomUUID().toString();
-                prefs.edit().putString("analytics_install_id", id).apply();
-            }
-            return id;
+            String id = getStableDeviceId();
+            return id == null ? "شناسه در دسترس نیست" : id;
         }
         @android.webkit.JavascriptInterface public String shizukuServiceStatus() {
             try { return rikka.shizuku.Shizuku.pingBinder() ? "connected" : "disconnected"; }
@@ -724,7 +709,7 @@ public class MainActivity extends Activity {
         if (pageLoaded && web != null) {
             web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.ipadRefresh){window.ipadRefresh();}", null);
         }
-        if (getPreferences(MODE_PRIVATE).getBoolean("analytics_consent", false)) sendAnalyticsHeartbeat();
+        sendAnalyticsHeartbeat();
         // Global iPad View remains active while the floating controller is enabled.
         // Do not restore it merely because the user returns to this app.
     }
