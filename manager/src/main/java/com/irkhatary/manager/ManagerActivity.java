@@ -90,7 +90,7 @@ public class ManagerActivity extends FragmentActivity {
   handler.removeCallbacks(refresh);handler.postDelayed(refresh,10000);
  }
  private void addMetric(LinearLayout parent,String label,int value){LinearLayout c=column();c.setPadding(dp(10),dp(10),dp(10),dp(10));c.setBackground(bg(0xff1b2540,14));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(94),1);p.setMargins(dp(3),dp(8),dp(3),dp(8));parent.addView(c,p);c.addView(text(label,11,0xffaebbd4,false));c.addView(text(String.valueOf(value),24,Color.WHITE,true));}
- private void loadDashboard(){request("GET","/admin/stats",null,(d,e)->runOnUiThread(()->{if(e==null)dashboard(d);else toast(e);}));}
+ private void loadDashboard(){request("GET","/admin/stats",null,(d,e)->runOnUiThread(()->{if(e==null)dashboard(d);else{String message=e;token="";login();toast("دریافت اطلاعات پنل ناموفق بود: "+message);}}));}
  private void loadAds(){request("GET","/admin/ads",null,(d,e)->runOnUiThread(()->{if(e!=null){toast(e);return;}showAds(d);}));}
  private void showAds(JSONObject data){
   handler.removeCallbacks(refresh);base("مدیریت تبلیغات");
@@ -165,6 +165,7 @@ public class ManagerActivity extends FragmentActivity {
   }catch(Exception e){toast("آماده‌سازی اثر انگشت ناموفق بود: "+e.getMessage());}
  }
  private void biometricLogin(){
+  base("IR_Khatary Manager");content.addView(text("در حال آماده‌سازی ورود امن...",15,0xffaebbd4,false));
   String encrypted=getPreferences(MODE_PRIVATE).getString("bio_token",""),iv=getPreferences(MODE_PRIVATE).getString("bio_iv","");
   if(encrypted.isEmpty()||iv.isEmpty()){getPreferences(MODE_PRIVATE).edit().putBoolean(BIO_PREF,false).apply();login();return;}
   try{
@@ -174,7 +175,7 @@ public class ManagerActivity extends FragmentActivity {
      token=new String(result.getCryptoObject().getCipher().doFinal(Base64.decode(encrypted,Base64.NO_WRAP)),StandardCharsets.UTF_8);
      loadDashboard();
     }catch(Exception e){token="";toast("نشست ذخیره‌شده قابل بازگشایی نیست؛ دوباره وارد شوید");login();}}
-    @Override public void onAuthenticationError(int code,CharSequence msg){if(code==BiometricPrompt.ERROR_NEGATIVE_BUTTON){login();}else toast(String.valueOf(msg));}
+    @Override public void onAuthenticationError(int code,CharSequence msg){login();if(code!=BiometricPrompt.ERROR_NEGATIVE_BUTTON)toast("ورود با اثر انگشت انجام نشد: "+msg);}
    });
    prompt.authenticate(new BiometricPrompt.PromptInfo.Builder().setTitle("ورود به IR_Khatary Manager").setSubtitle("برای ورود، اثر انگشت را تأیید کن").setNegativeButtonText("ورود با ایمیل و رمز").setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).build(),new BiometricPrompt.CryptoObject(cipher));
   }catch(Exception e){getPreferences(MODE_PRIVATE).edit().putBoolean(BIO_PREF,false).apply();login();}
