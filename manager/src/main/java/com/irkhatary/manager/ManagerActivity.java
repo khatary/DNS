@@ -32,6 +32,7 @@ public class ManagerActivity extends FragmentActivity {
  private static final String BIO_PREF="manager_biometric", BIO_KEY="irkhatary_manager_bio";
  private LinearLayout root, content;
  private TextView status;
+ private boolean dashboardLoading=false, hasDashboard=false;
  private final android.os.Handler handler=new android.os.Handler();
  private final Runnable refresh=()->{ if(!token.isEmpty()) loadDashboard(); };
  private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
@@ -73,6 +74,7 @@ public class ManagerActivity extends FragmentActivity {
   });
  }
  private void dashboard(JSONObject stats){
+  hasDashboard=true;
   base("داشبورد مدیریت");
   LinearLayout cards=row();
   addMetric(cards,"کل نصب‌ها",stats.optInt("total_installs"));
@@ -90,7 +92,35 @@ public class ManagerActivity extends FragmentActivity {
   handler.removeCallbacks(refresh);handler.postDelayed(refresh,10000);
  }
  private void addMetric(LinearLayout parent,String label,int value){LinearLayout c=column();c.setPadding(dp(10),dp(10),dp(10),dp(10));c.setBackground(bg(0xff1b2540,14));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(94),1);p.setMargins(dp(3),dp(8),dp(3),dp(8));parent.addView(c,p);c.addView(text(label,11,0xffaebbd4,false));c.addView(text(String.valueOf(value),24,Color.WHITE,true));}
- private void loadDashboard(){request("GET","/admin/stats",null,(d,e)->runOnUiThread(()->{if(e==null)dashboard(d);else{String message=e;token="";login();toast("دریافت اطلاعات پنل ناموفق بود: "+message);}}));}
+ private void loadDashboard(){
+  if(token.isEmpty()){login();return;}
+  if(dashboardLoading)return;
+  dashboardLoading=true;
+  request("GET","/admin/stats",null,(d,e)->runOnUiThread(()->{
+   dashboardLoading=false;
+   if(e==null){dashboard(d);return;}
+   String message=e;
+   if(d!=null && "unauthorized".equalsIgnoreCase(d.optString("error"))){
+    token="";hasDashboard=false;login();toast("نشست مدیر منقضی شده است؛ دوباره وارد شوید");return;
+   }
+   if(hasDashboard){
+    if(status!=null)status.setText("اتصال موقتاً ناموفق بود • آمار قبلی حفظ شده است");
+    toast("به‌روزرسانی آمار ناموفق بود: "+message);
+    handler.removeCallbacks(refresh);handler.postDelayed(refresh,15000);
+   }else{
+    showDashboardError(message);
+   }
+  }));
+ }
+ private void showDashboardError(String message){
+  handler.removeCallbacks(refresh);
+  base("IR_Khatary Manager");
+  content.addView(text("اتصال به سرور برقرار نشد",19,Color.WHITE,true));
+  content.addView(text("اطلاعات پنل دریافت نشد. نشست مدیر حفظ شده است؛ اتصال را دوباره امتحان کنید.",14,0xffaebbd4,false));
+  content.addView(text("جزئیات خطا: "+message,12,0xffffb36b,false));
+  button("تلاش دوباره",()->loadDashboard());
+  button("خروج از حساب",()->{token="";hasDashboard=false;login();});
+ }
  private void loadAds(){request("GET","/admin/ads",null,(d,e)->runOnUiThread(()->{if(e!=null){toast(e);return;}showAds(d);}));}
  private void showAds(JSONObject data){
   handler.removeCallbacks(refresh);base("مدیریت تبلیغات");
