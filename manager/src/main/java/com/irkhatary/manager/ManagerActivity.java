@@ -80,19 +80,30 @@ public class ManagerActivity extends FragmentActivity {
   addMetric(cards,"کل نصب‌ها",stats.optInt("total_installs"));
   addMetric(cards,"نصب جدید ۲۴ ساعت",stats.optInt("new_24h"));
   content.addView(cards);
-  LinearLayout cards2=row();addMetric(cards2,"فعال در ۳۰ روز",stats.optInt("active_30d"));addMetric(cards2,"دانلود کل",607);content.addView(cards2);
+  LinearLayout cards2=row();addMetric(cards2,"نصب جدید ۷ روز",stats.optInt("new_7d"));addMetric(cards2,"فعال در ۷ روز",stats.optInt("active_7d"));content.addView(cards2);
+  LinearLayout cards3=row();addMetric(cards3,"فعال در ۳۰ روز",stats.optInt("active_30d"));addMetric(cards3,"غیرفعال در ۳۰ روز",stats.optInt("inactive_30d"));content.addView(cards3);
   JSONArray versions=stats.optJSONArray("versions");
   if(versions!=null && versions.length()>0){JSONObject latest=versions.optJSONObject(0);content.addView(text("آخرین نسخه ثبت‌شده: "+latest.optString("version_name")+"  •  "+latest.optInt("installs")+" دستگاه",16,0xff55e6a5,true));}
   content.addView(text("نسخه‌های نصب‌شده",17,Color.WHITE,true));
-  if(versions!=null)for(int i=0;i<versions.length();i++){JSONObject v=versions.optJSONObject(i);content.addView(text("نسخه "+v.optString("version_name")+"  •  "+v.optInt("installs")+" نصب",14,0xffd5def2,false));}
+  if(versions!=null)for(int i=0;i<versions.length();i++){JSONObject v=versions.optJSONObject(i);if(v!=null)content.addView(text("نسخه "+v.optString("version_name")+"  •  "+v.optInt("installs")+" نصب",14,0xffd5def2,false));}
+  content.addView(text("۲۰ نصب اخیر",17,Color.WHITE,true));
+  JSONArray recent=stats.optJSONArray("recent");
+  if(recent==null||recent.length()==0)content.addView(text("هنوز اطلاعاتی ثبت نشده است.",13,0xffaebbd4,false));
+  else for(int i=0;i<recent.length();i++){
+   JSONObject item=recent.optJSONObject(i);if(item==null)continue;
+   String when=item.optString("last_seen","").replace("T"," ").replace("Z","");
+   if(when.length()>16)when=when.substring(0,16);
+   content.addView(text((i+1)+". "+item.optString("app_id","—")+" • نسخه "+item.optString("version_name","—")+"\nآخرین فعالیت: "+when,13,0xffd5def2,false));
+  }
   button("مدیریت تبلیغات",()->loadAds());
-  button("به‌روزرسانی آمار",()->loadDashboard());
+  button("به‌روزرسانی آمار",()->loadDashboard(true));
   button("خروج از حساب",()->{token="";login();});
-  status.setText("اتصال امن برقرار شد • به‌روزرسانی خودکار هر ۱۰ ثانیه");
-  handler.removeCallbacks(refresh);handler.postDelayed(refresh,10000);
+  status.setText("اتصال امن برقرار شد • به‌روزرسانی خودکار هر ۶۰ ثانیه");
+  handler.removeCallbacks(refresh);handler.postDelayed(refresh,60000);
  }
  private void addMetric(LinearLayout parent,String label,int value){LinearLayout c=column();c.setPadding(dp(10),dp(10),dp(10),dp(10));c.setBackground(bg(0xff1b2540,14));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(94),1);p.setMargins(dp(3),dp(8),dp(3),dp(8));parent.addView(c,p);c.addView(text(label,11,0xffaebbd4,false));c.addView(text(String.valueOf(value),24,Color.WHITE,true));}
- private void loadDashboard(){
+ private void loadDashboard(){loadDashboard(false);}
+ private void loadDashboard(boolean manual){
   if(token.isEmpty()){login();return;}
   if(dashboardLoading)return;
   dashboardLoading=true;
@@ -104,9 +115,9 @@ public class ManagerActivity extends FragmentActivity {
     token="";hasDashboard=false;login();toast("نشست مدیر منقضی شده است؛ دوباره وارد شوید");return;
    }
    if(hasDashboard){
-    if(status!=null)status.setText("اتصال موقتاً ناموفق بود • آمار قبلی حفظ شده است");
-    toast("به‌روزرسانی آمار ناموفق بود: "+message);
-    handler.removeCallbacks(refresh);handler.postDelayed(refresh,15000);
+    if(status!=null)status.setText("ارتباط با سرور موقتاً قطع شد • آمار قبلی حفظ شده است");
+    if(manual)toast("به‌روزرسانی انجام نشد: "+message);
+    handler.removeCallbacks(refresh);handler.postDelayed(refresh,30000);
    }else{
     showDashboardError(message);
    }
@@ -152,7 +163,7 @@ public class ManagerActivity extends FragmentActivity {
  }
  interface Callback{void done(JSONObject data,String error);}
  private void request(String method,String path,JSONObject body,Callback cb){
-  new Thread(()->{HttpURLConnection c=null;try{c=(HttpURLConnection)new URL(API+path).openConnection();c.setRequestMethod(method);c.setConnectTimeout(12000);c.setReadTimeout(12000);if(!token.isEmpty())c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Content-Type","application/json");if(body!=null){c.setDoOutput(true);try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}}int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);JSONObject data=new JSONObject(out.toString("UTF-8"));if(code<200||code>=300)cb.done(data,data.optString("error","HTTP "+code));else cb.done(data,null);}catch(Exception e){cb.done(null,e.getMessage()==null?"network_error":e.getMessage());}finally{if(c!=null)c.disconnect();}}).start();
+  new Thread(()->{HttpURLConnection c=null;try{c=(HttpURLConnection)new URL(API+path).openConnection();c.setRequestMethod(method);c.setConnectTimeout(15000);c.setReadTimeout(25000);if(!token.isEmpty())c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Content-Type","application/json");if(body!=null){c.setDoOutput(true);try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}}int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);JSONObject data=new JSONObject(out.toString("UTF-8"));if(code<200||code>=300)cb.done(data,data.optString("error","HTTP "+code));else cb.done(data,null);}catch(Exception e){cb.done(null,e.getMessage()==null?"network_error":e.getMessage());}finally{if(c!=null)c.disconnect();}}).start();
  }
  static class JSONObjectMap extends JSONObject { JSONObjectMap put(String k,String v){try{super.put(k,v);}catch(Exception ignored){}return this;} }
  private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
