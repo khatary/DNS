@@ -70,17 +70,13 @@ export default {
    if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
    if (request.method==="GET" && path==="/admin/stats") {
     try {
-     const [total,fresh,fresh7,active7,active30,versions,recent] = await Promise.all([
-      env.DB.prepare("SELECT COUNT(*) total FROM installations").first(),
-      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE first_seen >= datetime('now','-1 day')").first(),
-      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE first_seen >= datetime('now','-7 day')").first(),
-      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE last_seen >= datetime('now','-7 day')").first(),
-      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE last_seen >= datetime('now','-30 day')").first(),
+     const [summary,versions,recent] = await Promise.all([
+      env.DB.prepare("SELECT COUNT(*) total, SUM(CASE WHEN datetime(first_seen)>=datetime('now','-1 day') THEN 1 ELSE 0 END) new_24h, SUM(CASE WHEN datetime(first_seen)>=datetime('now','-7 day') THEN 1 ELSE 0 END) new_7d, SUM(CASE WHEN datetime(last_seen)>=datetime('now','-7 day') THEN 1 ELSE 0 END) active_7d, SUM(CASE WHEN datetime(last_seen)>=datetime('now','-30 day') THEN 1 ELSE 0 END) active_30d FROM installations").first(),
       env.DB.prepare("SELECT version_name,version_code,COUNT(*) installs FROM installations GROUP BY version_name,version_code ORDER BY version_code DESC").all(),
       env.DB.prepare("SELECT app_id,version_name,last_seen FROM installations ORDER BY last_seen DESC LIMIT 20").all()
      ]);
-     const totalCount=total?.total||0, activeCount=active30?.total||0;
-     return json({ok:true,total_installs:totalCount,new_24h:fresh?.total||0,new_7d:fresh7?.total||0,active_7d:active7?.total||0,active_30d:activeCount,inactive_30d:Math.max(0,totalCount-activeCount),versions:versions.results||[],recent:recent.results||[]});
+     const totalCount=summary?.total||0, activeCount=summary?.active_30d||0;
+     return json({ok:true,total_installs:totalCount,new_24h:summary?.new_24h||0,new_7d:summary?.new_7d||0,active_7d:summary?.active_7d||0,active_30d:activeCount,inactive_30d:Math.max(0,totalCount-activeCount),versions:versions.results||[],recent:recent.results||[]});
     } catch { return json({ok:false,error:"stats_query_failed"},500); }
    }
    if (request.method==="GET" && path==="/admin/ads") {
