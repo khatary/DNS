@@ -89,6 +89,8 @@ public class MainActivity extends Activity {
         // no untrusted remote pages are loaded in this WebView.
         web.getSettings().setDomStorageEnabled(true);
         web.setLongClickable(false);
+        web.setHapticFeedbackEnabled(false);
+        getWindow().getDecorView().setHapticFeedbackEnabled(false);
         web.setOnLongClickListener(new View.OnLongClickListener() { @Override public boolean onLongClick(View v) { return true; } });
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
