@@ -70,14 +70,17 @@ export default {
    if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
    if (request.method==="GET" && path==="/admin/stats") {
     try {
-     const [total,fresh,active,versions,recent] = await Promise.all([
+     const [total,fresh,fresh7,active7,active30,versions,recent] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) total FROM installations").first(),
-      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE datetime(first_seen) >= datetime('now','-1 day')").first(),
-      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE datetime(last_seen) >= datetime('now','-30 day')").first(),
+      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE first_seen >= datetime('now','-1 day')").first(),
+      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE first_seen >= datetime('now','-7 day')").first(),
+      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE last_seen >= datetime('now','-7 day')").first(),
+      env.DB.prepare("SELECT COUNT(*) total FROM installations WHERE last_seen >= datetime('now','-30 day')").first(),
       env.DB.prepare("SELECT version_name,version_code,COUNT(*) installs FROM installations GROUP BY version_name,version_code ORDER BY version_code DESC").all(),
       env.DB.prepare("SELECT app_id,version_name,last_seen FROM installations ORDER BY last_seen DESC LIMIT 20").all()
      ]);
-     return json({ok:true,total_installs:total?.total||0,new_24h:fresh?.total||0,active_30d:active?.total||0,versions:versions.results||[],recent:recent.results||[]});
+     const totalCount=total?.total||0, activeCount=active30?.total||0;
+     return json({ok:true,total_installs:totalCount,new_24h:fresh?.total||0,new_7d:fresh7?.total||0,active_7d:active7?.total||0,active_30d:activeCount,inactive_30d:Math.max(0,totalCount-activeCount),versions:versions.results||[],recent:recent.results||[]});
     } catch { return json({ok:false,error:"stats_query_failed"},500); }
    }
    if (request.method==="GET" && path==="/admin/ads") {
