@@ -80,8 +80,13 @@ public class ManagerActivity extends FragmentActivity {
   addMetric(cards,"کل نصب‌ها",stats.optInt("total_installs"));
   addMetric(cards,"نصب جدید ۲۴ ساعت",stats.optInt("new_24h"));
   content.addView(cards);
-  LinearLayout cards2=row();addMetric(cards2,"نصب جدید ۷ روز",stats.optInt("new_7d"));addMetric(cards2,"فعال در ۷ روز",stats.optInt("active_7d"));content.addView(cards2);
-  LinearLayout cards3=row();addMetric(cards3,"فعال در ۳۰ روز",stats.optInt("active_30d"));addMetric(cards3,"غیرفعال در ۳۰ روز",stats.optInt("inactive_30d"));content.addView(cards3);
+  LinearLayout cards2=row();addMetric(cards2,"فعال در ۳۰ روز",stats.optInt("active_30d"));content.addView(cards2);
+  if(stats.has("new_7d")||stats.has("active_7d")){
+   LinearLayout cards3=row();addMetric(cards3,"نصب جدید ۷ روز",stats.optInt("new_7d"));addMetric(cards3,"فعال در ۷ روز",stats.optInt("active_7d"));content.addView(cards3);
+  }
+  if(stats.has("inactive_30d")){
+   LinearLayout cards4=row();addMetric(cards4,"غیرفعال در ۳۰ روز",stats.optInt("inactive_30d"));content.addView(cards4);
+  }
   JSONArray versions=stats.optJSONArray("versions");
   if(versions!=null && versions.length()>0){JSONObject latest=versions.optJSONObject(0);content.addView(text("آخرین نسخه ثبت‌شده: "+latest.optString("version_name")+"  •  "+latest.optInt("installs")+" دستگاه",16,0xff55e6a5,true));}
   content.addView(text("نسخه‌های نصب‌شده",17,Color.WHITE,true));
