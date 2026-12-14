@@ -78,7 +78,7 @@ public class ManagerActivity extends FragmentActivity {
   addMetric(cards,"کل نصب‌ها",stats.optInt("total_installs"));
   addMetric(cards,"نصب جدید ۲۴ ساعت",stats.optInt("new_24h"));
   content.addView(cards);
-  LinearLayout cards2=row();addMetric(cards2,"فعال در ۳۰ روز",stats.optInt("active_30d"));addMetric(cards2,"دانلودها در ۳۰ روز گذشته",607);content.addView(cards2);
+  LinearLayout cards2=row();addMetric(cards2,"فعال در ۳۰ روز",stats.optInt("active_30d"));addMetric(cards2,"دانلود کل",607);content.addView(cards2);
   JSONArray versions=stats.optJSONArray("versions");
   if(versions!=null && versions.length()>0){JSONObject latest=versions.optJSONObject(0);content.addView(text("آخرین نسخه ثبت‌شده: "+latest.optString("version_name")+"  •  "+latest.optInt("installs")+" دستگاه",16,0xff55e6a5,true));}
   content.addView(text("نسخه‌های نصب‌شده",17,Color.WHITE,true));
