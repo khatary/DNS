@@ -95,7 +95,7 @@ export default {
     if (request.method==="POST" && path==="/admin/vip") {
      const b=await parseBody(request); if(!b) return json({ok:false,error:"invalid_json"},400);
      const id=String(b.install_id||"").trim(), start=String(b.starts_at||""), end=String(b.ends_at||""), note=String(b.note||"").slice(0,500);
-     if(!/^IRK-[0-9a-f]{24}$/i.test(id) || Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end)) || Date.parse(end)<=Date.parse(start)) return json({ok:false,error:"invalid_vip_fields"},400);
+     if(!(/^(IRK-[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(id)) || Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end)) || Date.parse(end)<=Date.parse(start)) return json({ok:false,error:"invalid_vip_fields"},400);
      const subId=crypto.randomUUID();
      await env.DB.prepare("INSERT INTO vip_subscriptions (id,install_id,starts_at,ends_at,status,note,created_at) VALUES (?,?,?,?, 'active',?,?)").bind(subId,id,new Date(start).toISOString(),new Date(end).toISOString(),note,iso()).run();
      return json({ok:true,id:subId});
