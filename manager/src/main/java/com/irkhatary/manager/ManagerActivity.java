@@ -43,7 +43,7 @@ public class ManagerActivity extends FragmentActivity {
  private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
  private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  private void base(String title){
-  root=column();root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff0a1024,0xff101b35,0xff080d1b}));root.setPadding(dp(16),dp(14),dp(16),dp(18));root.setHapticFeedbackEnabled(false);
+  root=column();boolean darkTheme=getPreferences(MODE_PRIVATE).getBoolean("manager_dark",true);root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,darkTheme?new int[]{0xff0a1024,0xff101b35,0xff080d1b}:new int[]{0xffedf3ff,0xffdce7f8,0xfff7f9ff}));root.setPadding(dp(16),dp(14),dp(16),dp(18));root.setHapticFeedbackEnabled(false);
   LinearLayout header=row();
   if(!token.isEmpty()){Button gear=new Button(this);gear.setText("⚙");gear.setTextSize(18);gear.setTextColor(Color.WHITE);gear.setAllCaps(false);gear.setBackground(bg(0xff26365d,12));gear.setOnClickListener(v->showAppSettings());
   gear.setHapticFeedbackEnabled(false);header.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(46)));}
@@ -106,7 +106,7 @@ public class ManagerActivity extends FragmentActivity {
   button("به‌روزرسانی آمار",()->loadDashboard(true));
   button("خروج از حساب",()->{token="";login();});
   status.setText("اتصال امن برقرار شد • به‌روزرسانی خودکار هر ۶۰ ثانیه");
-  handler.removeCallbacks(refresh);handler.postDelayed(refresh,60000);
+  handler.removeCallbacks(refresh);
  }
  private LinearLayout sectionTitle(String title,String subtitle){LinearLayout wrap=column();wrap.setPadding(dp(3),dp(16),dp(3),dp(4));wrap.addView(text(title,17,Color.WHITE,true));wrap.addView(text(subtitle,11,0xff8495b8,false));return wrap;}
  private void addMetric(LinearLayout parent,String label,int value){LinearLayout c=column();c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(dp(12),dp(10),dp(12),dp(10));int[] palette=label.contains("نصب")?new int[]{0xff173b68,0xff1d2852}:label.contains("فعال")?new int[]{0xff124c4a,0xff173c50}:new int[]{0xff3d2c68,0xff252b54};c.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette));c.setElevation(dp(2));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(104),1);p.setMargins(dp(4),dp(7),dp(4),dp(7));parent.addView(c,p);c.addView(text(label,11,0xffc2d3f4,true));TextView number=text(String.valueOf(value),27,Color.WHITE,true);number.setPadding(dp(3),dp(4),dp(3),0);c.addView(number);}
