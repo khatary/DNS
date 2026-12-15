@@ -1,1 +1,2 @@
-ALTER TABLE ads ADD COLUMN media_type TEXT NOT NULL DEFAULT 'image';
+-- Compatibility no-op: media_type and video_url are already present in the existing D1 database.
+-- Fresh databases receive both columns from 0002_create_ads.sql.
