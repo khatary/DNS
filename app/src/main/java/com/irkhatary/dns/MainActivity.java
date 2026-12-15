@@ -191,6 +191,28 @@ public class MainActivity extends Activity {
                             if (Build.VERSION.SDK_INT >= 26) startForegroundService(stop); else startService(stop);
                             runOnUiThread(() -> Toast.makeText(MainActivity.this, "دسترسی این شناسه به دلیل مسدودی متوقف شده است", Toast.LENGTH_LONG).show());
                         }
+                        org.json.JSONObject availableUpdate = response.optJSONObject("update");
+                        if (availableUpdate != null && availableUpdate.optInt("version_code") > currentVersionCode) {
+                            final String updateUrl = availableUpdate.optString("apk_url", "");
+                            final String updateName = availableUpdate.optString("version_name", "");
+                            final String updateNotes = availableUpdate.optString("notes", "");
+                            final boolean forceUpdate = availableUpdate.optBoolean("force_update", false);
+                            final long updateCode = availableUpdate.optLong("version_code");
+                            if (!updateUrl.isEmpty() && prefs.getLong("update_prompted_code", -1L) != updateCode) {
+                                prefs.edit().putLong("update_prompted_code", updateCode).apply();
+                                runOnUiThread(() -> {
+                                    android.app.AlertDialog.Builder dialog = new android.app.AlertDialog.Builder(MainActivity.this)
+                                        .setTitle("نسخه جدید IR_Khatary DNS • " + updateName)
+                                        .setMessage(updateNotes.isEmpty() ? "نسخه جدید برنامه آماده دریافت است." : updateNotes)
+                                        .setPositiveButton("دریافت به‌روزرسانی", (d, which) -> {
+                                            try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updateUrl))); }
+                                            catch (Exception ex) { Toast.makeText(MainActivity.this, "لینک به‌روزرسانی باز نشد", Toast.LENGTH_LONG).show(); }
+                                        });
+                                    if (!forceUpdate) dialog.setNegativeButton("بعداً", null);
+                                    dialog.setCancelable(!forceUpdate).show();
+                                });
+                            }
+                        }
                         prefs.edit().putLong("analytics_last_success", System.currentTimeMillis())
                             .putLong("analytics_last_version_code", currentVersionCode).apply();
                     }
