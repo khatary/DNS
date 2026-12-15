@@ -1150,7 +1150,6 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <div class="hud"><div class="stat ping"><small>DNS PING</small><b id="pingVal">--<em>ms</em></b><svg viewBox="0 0 100 24" preserveAspectRatio="none"><polyline id="sparkLine" points=""/></svg></div><div class="stat"><small data-fa="مدت اتصال" data-en="UPTIME" data-ar="المدة">مدت اتصال</small><b id="timer">00:00:00</b></div><div class="stat ip"><small>DNS SERVER</small><b id="ipVal">DNS PUBG</b></div></div>
 </div>
 <div class="home-note" data-fa="بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile" data-en="Gaming DNS optimizer for PUBG Mobile" data-ar="محسّن DNS للألعاب لتحسين تجربة PUBG Mobile">بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile</div>
-
 </div>
 <script>
 
@@ -1666,4 +1665,49 @@ setInterval(function(){if(connected&&!scanRunning)scanPubgDns()},5000);
   #mainFrame .orb.connecting .sat,
   #mainFrame .orb.connecting .power{animation-duration:2s!important}
 }
+</style>
+
+<style id="connect-button-color-and-animation-v2">
+/* Keep the PUBG caption below the connection panel, not over the character. */
+#mainFrame>.orb-sec>.home-note{
+  order:7!important;position:relative!important;z-index:3!important;
+  display:block!important;flex:0 0 auto!important;width:100%!important;
+  margin:12px 0 5px!important;padding:7px 10px!important;
+  text-align:center!important;line-height:1.6!important;
+  color:#d9eaff!important;text-shadow:0 0 8px #00bfff99!important;
+}
+/* Give the whole button face a visible blue-violet gaming fill. */
+#mainFrame>.orb-sec>.orb-wrap>.orb{
+  background:radial-gradient(circle at 35% 25%,#477cff 0%,#3048b7 28%,#45218d 62%,#111b48 100%)!important;
+  box-shadow:0 0 0 5px #172b58,0 0 0 9px #00cfff,0 0 0 14px #843dff,0 0 28px #00c8ff99,inset 0 0 32px #9b8cff66!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connected{
+  background:radial-gradient(circle at 35% 25%,#55ffc4 0%,#087e83 35%,#06445d 70%,#071b37 100%)!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting{
+  background:radial-gradient(circle at 35% 25%,#a7f5ff 0%,#168bff 24%,#6037d6 58%,#11133f 100%)!important;
+  animation:khConnectPulse .72s ease-in-out infinite alternate!important;
+  box-shadow:0 0 0 5px #172b58,0 0 0 10px #00eaff,0 0 0 16px #a855ff,0 0 34px #00d9ff,0 0 62px #9b5cff,inset 0 0 42px #d4d8ff99!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting>.ring{
+  animation:spin .42s linear infinite!important;
+  filter:drop-shadow(0 0 9px #00f0ff) drop-shadow(0 0 16px #bd6bff)!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting>.wave{
+  display:block!important;opacity:.9!important;
+  animation:khConnectWave .9s ease-out infinite!important;
+  border:3px solid #65f4ff!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting>.wave.w2{animation-delay:.45s!important;border-color:#c78aff!important}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting>.sat{
+  opacity:1!important;animation:spin 1.15s linear infinite!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting>.power{
+  display:block!important;animation:khPowerGlow .55s ease-in-out infinite alternate!important;
+  filter:drop-shadow(0 0 7px #fff) drop-shadow(0 0 17px #00eaff)!important;
+}
+@keyframes khConnectPulse{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.055);filter:brightness(1.35)}}
+@keyframes khConnectWave{0%{transform:scale(.88);opacity:.9}100%{transform:scale(1.62);opacity:0}}
+@keyframes khPowerGlow{from{filter:drop-shadow(0 0 4px #fff)}to{filter:drop-shadow(0 0 12px #fff) drop-shadow(0 0 22px #00eaff)}}
+@media(max-height:700px){#mainFrame>.orb-sec>.home-note{margin:7px 0 2px!important;font-size:10px!important}}
 </style>
