@@ -42,8 +42,8 @@ public class ManagerActivity extends FragmentActivity {
  private final android.os.Handler handler=new android.os.Handler();
  private final Runnable refresh=()->{ if(!token.isEmpty()) loadDashboard(); };
  private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
- private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
- private TextView text(String s,int size,int color,boolean bold){if(!getPreferences(MODE_PRIVATE).getBoolean("manager_dark",true)&&color==Color.WHITE)color=0xff17233b;TextView t=new TextView(this);t.setHapticFeedbackEnabled(false);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(4),dp(5),dp(4),dp(5));return t;}
+ private GradientDrawable bg(int color,int radius){if(!getPreferences(MODE_PRIVATE).getBoolean("manager_dark",true)){if(color==0xff1b2540||color==0xff182844||color==0xff172747)color=0xffe6edfa;else if(color==0xff26365d||color==0xff294b7b)color=0xffd2def3;}GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
+ private TextView text(String s,int size,int color,boolean bold){if(!getPreferences(MODE_PRIVATE).getBoolean("manager_dark",true)){if(color==Color.WHITE||color==0xffd5def2||color==0xffb7c4df||color==0xffaebbd4||color==0xffc2d3f4)color=0xff263650;else if(color==0xff8495b8||color==0xff9aa9c9)color=0xff536783;}TextView t=new TextView(this);t.setHapticFeedbackEnabled(false);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(4),dp(5),dp(4),dp(5));return t;}
  private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
  private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  private void base(String title){
@@ -95,12 +95,12 @@ public class ManagerActivity extends FragmentActivity {
    LinearLayout cards4=row();addMetric(cards4,tr("غیرفعال در ۳۰ روز","Inactive (30 days)"),stats.optInt("inactive_30d"));content.addView(cards4);
   }
   JSONArray versions=stats.optJSONArray("versions");
-  if(versions!=null && versions.length()>0){JSONObject latest=versions.optJSONObject(0);content.addView(text("آخرین نسخه ثبت‌شده: "+latest.optString("version_name")+"  •  "+latest.optInt("installs")+" دستگاه",16,0xff55e6a5,true));}
+  if(versions!=null && versions.length()>0){JSONObject latest=versions.optJSONObject(0);content.addView(text(tr("آخرین نسخه ثبت‌شده: ","Latest reported version: ")+latest.optString("version_name")+"  •  "+latest.optInt("installs")+" "+tr("دستگاه","devices"),16,0xff55e6a5,true));}
   content.addView(sectionTitle(tr("نسخه‌های نصب‌شده","Installed versions"),tr("توزیع نسخه‌ها میان دستگاه‌های ثبت‌شده","Version distribution across registered devices")));
-  if(versions!=null)for(int i=0;i<versions.length();i++){JSONObject v=versions.optJSONObject(i);if(v!=null)content.addView(text("نسخه "+v.optString("version_name")+"  •  "+v.optInt("installs")+" نصب",14,0xffd5def2,false));}
+  if(versions!=null)for(int i=0;i<versions.length();i++){JSONObject v=versions.optJSONObject(i);if(v!=null)content.addView(text(tr("نسخه ","Version ")+v.optString("version_name")+"  •  "+v.optInt("installs")+" "+tr("نصب","installs"),14,0xffd5def2,false));}
   content.addView(sectionTitle(tr("فعالیت‌های اخیر","Recent activity"),tr("آخرین دستگاه‌های گزارش‌دهنده به سرور","Latest devices reporting to the server")));
   JSONArray recent=stats.optJSONArray("recent");
-  if(recent==null||recent.length()==0)content.addView(text("هنوز اطلاعاتی ثبت نشده است.",13,0xffaebbd4,false));
+  if(recent==null||recent.length()==0)content.addView(text(tr("هنوز اطلاعاتی ثبت نشده است.","No activity has been recorded yet."),13,0xffaebbd4,false));
   else for(int i=0;i<recent.length();i++){
    JSONObject item=recent.optJSONObject(i);if(item==null)continue;
    String when=item.optString("last_seen","").replace("T"," ").replace("Z","");
@@ -109,7 +109,7 @@ public class ManagerActivity extends FragmentActivity {
   }
   button(tr("به‌روزرسانی آمار","Refresh statistics"),()->loadDashboard(true));
   button(tr("خروج از حساب","Sign out"),()->{token="";login();});
-  status.setText("اتصال امن برقرار شد • به‌روزرسانی خودکار هر ۶۰ ثانیه");
+  status.setText(tr("اتصال امن برقرار شد • به‌روزرسانی خودکار هر ۶۰ ثانیه","Secure connection • automatic refresh every 60 seconds"));
   handler.removeCallbacks(refresh);
  }
  private LinearLayout sectionTitle(String title,String subtitle){LinearLayout wrap=column();wrap.setPadding(dp(3),dp(16),dp(3),dp(4));wrap.addView(text(title,17,Color.WHITE,true));wrap.addView(text(subtitle,11,0xff8495b8,false));return wrap;}
@@ -127,7 +127,7 @@ public class ManagerActivity extends FragmentActivity {
     token="";hasDashboard=false;login();toast("نشست مدیر منقضی شده است؛ دوباره وارد شوید");return;
    }
    if(hasDashboard){
-    if(status!=null)status.setText("ارتباط با سرور موقتاً قطع شد • آمار قبلی حفظ شده است");
+    if(status!=null)status.setText(tr("ارتباط با سرور موقتاً قطع شد • آمار قبلی حفظ شده است","Server temporarily unavailable • previous statistics retained"));
     if(manual)toast("به‌روزرسانی انجام نشد: "+message);
     handler.removeCallbacks(refresh);handler.postDelayed(refresh,30000);
    }else{
@@ -139,9 +139,9 @@ public class ManagerActivity extends FragmentActivity {
   handler.removeCallbacks(refresh);
   base("IR_Khatary Manager");
   content.addView(text("اتصال به سرور برقرار نشد",19,Color.WHITE,true));
-  content.addView(text("اطلاعات پنل دریافت نشد. نشست مدیر حفظ شده است؛ اتصال را دوباره امتحان کنید.",14,0xffaebbd4,false));
+  content.addView(text(tr("اطلاعات پنل دریافت نشد. نشست مدیر حفظ شده است؛ اتصال را دوباره امتحان کنید.","Dashboard data could not be loaded. Your admin session is preserved; try again."),14,0xffaebbd4,false));
   content.addView(text("جزئیات خطا: "+message,12,0xffffb36b,false));
-  button("تلاش دوباره",()->loadDashboard());
+  button(tr("تلاش دوباره","Try again"),()->loadDashboard());
   button(tr("خروج از حساب","Sign out"),()->{token="";hasDashboard=false;login();});
  }
  private void loadAds(){request("GET","/admin/ads",null,(d,e)->runOnUiThread(()->{if(e!=null){toast(e);return;}showAds(d);}));}
@@ -155,21 +155,21 @@ public class ManagerActivity extends FragmentActivity {
    card.addView(text(ad.optString("title"),16,Color.WHITE,true));
    card.addView(text(ad.optString("placement")+" • "+ad.optString("media_type","image")+" • "+st+" • نمایش "+ad.optInt("impressions")+" • کلیک "+ad.optInt("clicks"),12,0xffb7c4df,false));
    Button toggle=new Button(this);toggle.setAllCaps(false);toggle.setText(st.equals("active")?"توقف تبلیغ":"فعال‌سازی");toggle.setOnClickListener(v->request("PATCH","/admin/ads/"+id,new JSONObjectMap().put("status",st.equals("active")?"paused":"active"),(x,e)->runOnUiThread(()->{if(e==null)loadAds();else toast(e);})));card.addView(toggle);
-   Button del=new Button(this);del.setAllCaps(false);del.setText("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("این تبلیغ حذف شود؟").setNegativeButton("لغو",null).setPositiveButton("حذف",(a,b)->request("DELETE","/admin/ads/"+id,null,(x,e)->runOnUiThread(()->loadAds()))).show());card.addView(del);
+   Button del=new Button(this);del.setAllCaps(false);del.setText("حذف");del.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(tr("این تبلیغ حذف شود؟","Delete this advertisement?")).setNegativeButton("لغو",null).setPositiveButton("حذف",(a,b)->request("DELETE","/admin/ads/"+id,null,(x,e)->runOnUiThread(()->loadAds()))).show());card.addView(del);
   }
-  button("بازگشت به داشبورد",()->loadDashboard());
+  button(tr("بازگشت به داشبورد","Back to dashboard"),()->loadDashboard());
  }
  private void newAd(){
   LinearLayout box=column();box.setPadding(dp(12),dp(4),dp(12),dp(4));
-  EditText title=new EditText(this);title.setHint("عنوان تبلیغ");box.addView(title);
-  EditText body=new EditText(this);body.setHint("متن تبلیغ");box.addView(body);
-  EditText url=new EditText(this);url.setHint("لینک مقصد https://");box.addView(url);
+  EditText title=new EditText(this);title.setHint(tr("عنوان تبلیغ","Ad title"));box.addView(title);
+  EditText body=new EditText(this);body.setHint(tr("متن تبلیغ","Ad text"));box.addView(body);
+  EditText url=new EditText(this);url.setHint(tr("لینک مقصد https://","Destination URL (https://)"));box.addView(url);
   EditText image=new EditText(this);image.setHint("لینک تصویر HTTPS (تبلیغ تصویری)");box.addView(image);
   EditText video=new EditText(this);video.setHint("لینک ویدیو HTTPS (اختیاری)");box.addView(video);
-  EditText mediaType=new EditText(this);mediaType.setHint("نوع: image یا video");mediaType.setText("image");box.addView(mediaType);
-  EditText placement=new EditText(this);placement.setHint("محل نمایش");placement.setText("ipv6");box.addView(placement);
+  EditText mediaType=new EditText(this);mediaType.setHint(tr("نوع: image یا video","Type: image or video"));mediaType.setText("image");box.addView(mediaType);
+  EditText placement=new EditText(this);placement.setHint(tr("محل نمایش","Placement"));placement.setText("ipv6");box.addView(placement);
   EditText end=new EditText(this);end.setHint("تاریخ پایان ISO مثل 2027-01-01T00:00:00.000Z");box.addView(end);
-  new AlertDialog.Builder(this).setTitle("تبلیغ جدید").setView(box).setNegativeButton("لغو",null).setPositiveButton("ثبت",(d,w)->{
+  new AlertDialog.Builder(this).setTitle(tr("تبلیغ جدید","New advertisement")).setView(box).setNegativeButton("لغو",null).setPositiveButton("ثبت",(d,w)->{
    try{JSONObject j=new JSONObject();j.put("title",title.getText().toString());j.put("body",body.getText().toString());j.put("target_url",url.getText().toString());j.put("image_url",image.getText().toString());j.put("video_url",video.getText().toString());j.put("media_type",mediaType.getText().toString().trim().toLowerCase(Locale.US));j.put("placement",placement.getText().toString());j.put("end_at",end.getText().toString());j.put("start_at",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date()));request("POST","/admin/ads",j,(x,e)->runOnUiThread(()->{if(e!=null)toast("خطا: "+e);else{toast("تبلیغ ثبت شد");loadAds();}}));}catch(Exception ex){toast("اطلاعات نامعتبر است");}
   }).show();
  }
@@ -215,8 +215,8 @@ public class ManagerActivity extends FragmentActivity {
  private void showUpdates(JSONObject data){activePage="updates";handler.removeCallbacks(refresh);base(tr("به‌روزرسانی برنامه","App updates"));button(tr("ثبت نسخه جدید","Publish new version"),()->updateDialog());JSONArray rows=data.optJSONArray("updates");if(rows==null||rows.length()==0)content.addView(text(tr("نسخه‌ای برای انتشار ثبت نشده است.","No app releases have been published yet."),14,0xffaebbd4,false));else for(int i=0;i<rows.length();i++){JSONObject u=rows.optJSONObject(i);if(u!=null)content.addView(text("نسخه "+u.optString("version_name")+" • کد "+u.optInt("version_code")+"\n"+u.optString("apk_url")+"\n"+u.optString("notes"),13,Color.WHITE,false));}}
  private void updateDialog(){LinearLayout box=column();box.setPadding(dp(10),dp(4),dp(10),dp(4));EditText name=new EditText(this);name.setHint("نام نسخه، مثال 4.8.0");box.addView(name);EditText code=new EditText(this);code.setInputType(2);code.setHint("Version code");box.addView(code);EditText url=new EditText(this);url.setHint("لینک مستقیم APK با HTTPS");box.addView(url);EditText notes=new EditText(this);notes.setHint("توضیحات تغییرات");box.addView(notes);CheckBox force=new CheckBox(this);force.setText("به‌روزرسانی اجباری");force.setTextColor(Color.WHITE);box.addView(force);new AlertDialog.Builder(this).setTitle("انتشار نسخه جدید").setView(box).setNegativeButton("لغو",null).setPositiveButton("انتشار",(d,w)->{try{JSONObject b=new JSONObject();b.put("version_name",name.getText().toString().trim());b.put("version_code",Integer.parseInt(code.getText().toString()));b.put("apk_url",url.getText().toString().trim());b.put("notes",notes.getText().toString());b.put("force_update",force.isChecked());request("POST","/admin/updates",b,(x,e)->runOnUiThread(()->{if(e!=null)toast("انتشار ناموفق: "+e);else{toast("نسخه در سرور ثبت شد");loadUpdates();}}));}catch(Exception e){toast("کد نسخه نامعتبر است");}}).show();}
  private boolean liveMonitoring=false; private final Runnable livePoll=new Runnable(){@Override public void run(){if(!liveMonitoring||token.isEmpty())return;request("GET","/admin/live",null,(d,e)->runOnUiThread(()->{if(e==null&&liveMonitoring)renderLiveCounts(d);handler.postDelayed(this,5000);}));}};
- private void showLive(){activePage="live";handler.removeCallbacks(refresh);base(tr("کاربران زنده","Live users"));content.addView(text("فقط نشست‌هایی که در ۴۵ ثانیه اخیر heartbeat داده‌اند محاسبه می‌شوند.",12,0xffaebbd4,false));button(liveMonitoring?tr("توقف پایش","Stop monitoring"):"START • شروع پایش زنده",()->{liveMonitoring=!liveMonitoring;handler.removeCallbacks(livePoll);if(liveMonitoring){toast("پایش زنده شروع شد");handler.post(livePoll);}else{toast("پایش زنده متوقف شد");showLive();}});button("STOP • توقف پایش",()->{liveMonitoring=false;handler.removeCallbacks(livePoll);showLive();});request("GET","/admin/live",null,(d,e)->runOnUiThread(()->{if(e!=null)content.addView(text("آمار زنده در دسترس نیست: "+e,13,0xffffb36b,false));else renderLiveCounts(d);}));}
- private void renderLiveCounts(JSONObject d){if(content==null)return;content.removeAllViews();content.addView(text(liveMonitoring?"پایش زنده فعال است":"پایش متوقف است",14,liveMonitoring?0xff55e6a5:0xffffb36b,true));metricLine(tr("برنامه در پیش‌زمینه","App in foreground"),d.optInt("foreground_users"),0xff2864e8);metricLine(tr("DNS متصل و فعال","DNS connected"),d.optInt("dns_connected_users"),0xff087d65);content.addView(text(tr("آخرین بررسی: ","Last checked: ")+d.optString("checked_at"),11,0xffaebbd4,false));button("STOP / START",()->{liveMonitoring=!liveMonitoring;handler.removeCallbacks(livePoll);if(liveMonitoring)handler.post(livePoll);else showLive();});}
+ private void showLive(){activePage="live";handler.removeCallbacks(refresh);base(tr("کاربران زنده","Live users"));content.addView(text(tr("فقط نشست‌هایی که در ۴۵ ثانیه اخیر heartbeat داده‌اند محاسبه می‌شوند.","Only sessions reporting a heartbeat within the last 45 seconds are counted."),12,0xffaebbd4,false));button(liveMonitoring?tr("توقف پایش","Stop monitoring"):"START • شروع پایش زنده",()->{liveMonitoring=!liveMonitoring;handler.removeCallbacks(livePoll);if(liveMonitoring){toast("پایش زنده شروع شد");handler.post(livePoll);}else{toast("پایش زنده متوقف شد");showLive();}});button("STOP • توقف پایش",()->{liveMonitoring=false;handler.removeCallbacks(livePoll);showLive();});request("GET","/admin/live",null,(d,e)->runOnUiThread(()->{if(e!=null)content.addView(text("آمار زنده در دسترس نیست: "+e,13,0xffffb36b,false));else renderLiveCounts(d);}));}
+ private void renderLiveCounts(JSONObject d){if(content==null)return;content.removeAllViews();content.addView(text(liveMonitoring?tr("پایش زنده فعال است","Live monitoring is active"):tr("پایش متوقف است","Monitoring stopped"),14,liveMonitoring?0xff55e6a5:0xffffb36b,true));metricLine(tr("برنامه در پیش‌زمینه","App in foreground"),d.optInt("foreground_users"),0xff2864e8);metricLine(tr("DNS متصل و فعال","DNS connected"),d.optInt("dns_connected_users"),0xff087d65);content.addView(text(tr("آخرین بررسی: ","Last checked: ")+d.optString("checked_at"),11,0xffaebbd4,false));button("STOP / START",()->{liveMonitoring=!liveMonitoring;handler.removeCallbacks(livePoll);if(liveMonitoring)handler.post(livePoll);else showLive();});}
  private void metricLine(String label,int value,int color){LinearLayout c=column();c.setPadding(dp(14),dp(10),dp(14),dp(10));c.setBackground(bg(color,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(90));p.bottomMargin=dp(10);content.addView(c,p);c.addView(text(label,13,Color.WHITE,true));c.addView(text(String.valueOf(value),27,Color.WHITE,true));}
  private void showAppSettings(){String[] choices={tr("زبان: فارسی","Language: Persian"),"Language: English",tr("تم: تیره","Theme: Dark"),"Theme: Light",tr("امنیت: ورود با اثر انگشت","Security: Biometric sign-in")};new AlertDialog.Builder(this).setTitle(tr("تنظیمات پنل","Panel settings")).setItems(choices,(d,which)->{if(which==0||which==1){getPreferences(MODE_PRIVATE).edit().putString("manager_language",which==0?"fa":"en").apply();toast(which==0?"زبان فارسی ذخیره شد":"English language saved");refreshActivePage();}else if(which==2||which==3){getPreferences(MODE_PRIVATE).edit().putBoolean("manager_dark",which==2).apply();toast(which==2?"تم تیره فعال شد":"Light theme enabled");refreshActivePage();}else showSecuritySettings();}).show();}
 
