@@ -59,10 +59,14 @@ export default {
    const versionCode=Number(body.version_code), appId=String(body.app_id||"com.irkhatary.dns").trim().slice(0,100);
    if (!(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(installId) || /^IRK-[0-9a-f]{24}$/i.test(installId))) return json({ok:false,error:"invalid_install_id"},400);
    if (!versionName || !Number.isSafeInteger(versionCode) || versionCode<1) return json({ok:false,error:"invalid_app_version"},400);
-   const now=iso();
+   const now=iso(), foreground=body.app_foreground===true, vpn=body.vpn_connected===true;
    try {
     await env.DB.prepare(`INSERT INTO installations (install_id,app_id,version_name,version_code,first_seen,last_seen) VALUES (?,?,?,?,?,?) ON CONFLICT(install_id) DO UPDATE SET app_id=excluded.app_id,version_name=excluded.version_name,version_code=excluded.version_code,last_seen=excluded.last_seen`).bind(installId,appId,versionName,versionCode,now,now).run();
-    return json({ok:true});
+    await env.DB.prepare(`INSERT INTO live_sessions (install_id,app_foreground,vpn_connected,last_seen,version_name) VALUES (?,?,?,?,?) ON CONFLICT(install_id) DO UPDATE SET app_foreground=excluded.app_foreground,vpn_connected=excluded.vpn_connected,last_seen=excluded.last_seen,version_name=excluded.version_name`).bind(installId,foreground?1:0,vpn?1:0,now,versionName).run();
+    const control=await env.DB.prepare("SELECT blocked,reason FROM user_controls WHERE install_id=?").bind(installId).first();
+    const vip=await env.DB.prepare("SELECT starts_at,ends_at FROM vip_subscriptions WHERE install_id=? AND status='active' AND starts_at<=? AND ends_at>? ORDER BY ends_at DESC LIMIT 1").bind(installId,now,now).first();
+    const update=await env.DB.prepare("SELECT version_name,version_code,apk_url,notes,force_update FROM app_updates WHERE active=1 ORDER BY version_code DESC LIMIT 1").first();
+    return json({ok:true,blocked:!!control?.blocked,block_reason:control?.reason||"",vip:vip||null,update:update||null});
    } catch { return json({ok:false,error:"database_write_failed"},500); }
   }
   if (path.startsWith("/admin/")) {
