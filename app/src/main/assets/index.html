@@ -1141,7 +1141,6 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <button class="fpsopt" onclick="openGfx()" aria-label="Open GFX Tool"><span>120FPS</span></button>
 <button class="fpsopt" onclick="openIpadView()" aria-label="Open iPad View"><span>iPad View</span></button>
 </div>
-<div class="home-note" data-fa="بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile" data-en="Gaming DNS optimizer for PUBG Mobile" data-ar="محسّن DNS للألعاب لتحسين تجربة PUBG Mobile">بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile</div>
 <div class="orb-sec">
 
 <div id="dnsModeNotice" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:24px"><div style="background:#111827;border:1px solid #8b5cf6;border-radius:20px;padding:28px 42px;color:#fff;font-size:25px;font-weight:900;text-align:center;box-shadow:0 0 35px rgba(139,92,246,.4)">به زودی....</div></div>
@@ -1150,6 +1149,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <div id="status" class="status">DNS خاموش است</div><div id="detail" class="detail"></div><div id="toast" class="toast"></div>
 <div class="hud"><div class="stat ping"><small>DNS PING</small><b id="pingVal">--<em>ms</em></b><svg viewBox="0 0 100 24" preserveAspectRatio="none"><polyline id="sparkLine" points=""/></svg></div><div class="stat"><small data-fa="مدت اتصال" data-en="UPTIME" data-ar="المدة">مدت اتصال</small><b id="timer">00:00:00</b></div><div class="stat ip"><small>DNS SERVER</small><b id="ipVal">DNS PUBG</b></div></div>
 </div>
+<div class="home-note" data-fa="بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile" data-en="Gaming DNS optimizer for PUBG Mobile" data-ar="محسّن DNS للألعاب لتحسين تجربة PUBG Mobile">بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile</div>
 
 </div>
 <script>
@@ -1599,4 +1599,71 @@ setInterval(function(){if(connected&&!scanRunning)scanPubgDns()},5000);
 <style id="settings-full-width-square">
 /* Settings panel fills the viewport edge-to-edge with square corners. */
 .settings{left:0!important;right:0!important;width:100vw!important;max-width:none!important;box-sizing:border-box!important;border-radius:0!important;border-left:0!important;border-right:0!important}
+</style>
+
+<style id="home-layout-and-connecting-effects">
+/* Extend the top header flush to both screen edges. */
+#mainFrame>.hdr{
+  width:calc(100% + 24px)!important;
+  max-width:none!important;
+  margin-left:-12px!important;
+  margin-right:-12px!important;
+  border-radius:0!important;
+}
+/* The PUBG helper caption now sits below the main connection area. */
+#mainFrame>.home-note{
+  flex-shrink:0!important;
+  width:100%!important;
+  margin:5px 0 7px!important;
+  padding:4px 8px!important;
+  text-align:center!important;
+}
+/* Energetic connection-attempt animation: pulse, twin waves, orbiting sparks and a fast ring. */
+#mainFrame .orb.connecting{
+  animation:connectPulse .85s ease-in-out infinite!important;
+  box-shadow:0 0 0 5px #172b58,0 0 0 9px #00d9ff,0 0 0 14px #843dff,0 0 32px #00c8ffcc,0 0 58px #8b5cff88,inset 0 0 32px #3930b8!important;
+}
+#mainFrame .orb.connecting .ring{
+  animation:spin .38s linear infinite!important;
+  filter:drop-shadow(0 0 8px #00e5ff) drop-shadow(0 0 14px #a855ff)!important;
+}
+#mainFrame .orb.connecting .wave{
+  display:block!important;
+  opacity:.85!important;
+  border-width:2px!important;
+  animation:connectWave 1.15s ease-out infinite!important;
+}
+#mainFrame .orb.connecting .wave.w2{animation-delay:.57s!important}
+#mainFrame .orb.connecting .sat{
+  opacity:1!important;
+  animation:spin 1.65s linear infinite reverse!important;
+}
+#mainFrame .orb.connecting .sat:before{
+  width:11px!important;height:11px!important;
+  background:#fff!important;
+  box-shadow:0 0 12px 4px #00e5ff,0 0 24px 8px #a855ff!important;
+}
+#mainFrame .orb.connecting .power{
+  display:block!important;
+  animation:powerGlow .75s ease-in-out infinite alternate!important;
+}
+@keyframes connectPulse{
+  0%,100%{transform:scale(1);filter:brightness(1)}
+  50%{transform:scale(1.055);filter:brightness(1.3)}
+}
+@keyframes connectWave{
+  0%{transform:scale(.88);opacity:.85}
+  100%{transform:scale(1.55);opacity:0}
+}
+@keyframes powerGlow{
+  from{filter:drop-shadow(0 0 3px #fff)}
+  to{filter:drop-shadow(0 0 12px #00e5ff) drop-shadow(0 0 18px #a855ff)}
+}
+@media(prefers-reduced-motion:reduce){
+  #mainFrame .orb.connecting,
+  #mainFrame .orb.connecting .ring,
+  #mainFrame .orb.connecting .wave,
+  #mainFrame .orb.connecting .sat,
+  #mainFrame .orb.connecting .power{animation-duration:2s!important}
+}
 </style>
