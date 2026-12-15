@@ -38,7 +38,10 @@ public class MainActivity extends Activity {
     private final ExecutorService scanner = Executors.newFixedThreadPool(8);
     private final ExecutorService analyticsExecutor = Executors.newSingleThreadExecutor();
     private static final String ANALYTICS_URL = "https://ir-khatary-analytics.samibamry93.workers.dev/api/v1/heartbeat";
-    private static final long ANALYTICS_INTERVAL_MS = 6L * 60L * 60L * 1000L;
+    private static final long ANALYTICS_INTERVAL_MS = 15L * 1000L;
+    private volatile boolean appForeground = false;
+    private final Handler liveHandler = new Handler(Looper.getMainLooper());
+    private final Runnable liveHeartbeat = new Runnable() { @Override public void run() { if (appForeground) { sendAnalyticsHeartbeat(); liveHandler.postDelayed(this, ANALYTICS_INTERVAL_MS); } } };
     private String pendingPrimary = "1.1.1.1";
     private String pendingSecondary = "1.0.0.1";
     private boolean pendingDoh = false;
@@ -156,6 +159,8 @@ public class MainActivity extends Activity {
                     payload.put("app_id", getPackageName());
                     payload.put("version_name", currentVersionName);
                     payload.put("version_code", currentVersionCode);
+                    payload.put("app_foreground", appForeground);
+                    payload.put("vpn_connected", DnsVpnService.tunnelActive);
 
                     connection = (HttpURLConnection) new URL(ANALYTICS_URL).openConnection();
                     connection.setRequestMethod("POST");
@@ -175,6 +180,17 @@ public class MainActivity extends Activity {
 
                     int status = connection.getResponseCode();
                     if (status >= 200 && status < 300) {
+                        java.io.InputStream responseStream = connection.getInputStream();
+                        java.io.ByteArrayOutputStream responseBytes = new java.io.ByteArrayOutputStream();
+                        byte[] responseBuffer = new byte[1024]; int responseCount;
+                        while ((responseCount = responseStream.read(responseBuffer)) != -1) responseBytes.write(responseBuffer, 0, responseCount);
+                        responseStream.close();
+                        org.json.JSONObject response = new org.json.JSONObject(responseBytes.toString("UTF-8"));
+                        if (response.optBoolean("blocked", false)) {
+                            Intent stop = new Intent(MainActivity.this, DnsVpnService.class); stop.setAction(DnsVpnService.ACTION_STOP);
+                            if (Build.VERSION.SDK_INT >= 26) startForegroundService(stop); else startService(stop);
+                            runOnUiThread(() -> Toast.makeText(MainActivity.this, "دسترسی این شناسه به دلیل مسدودی متوقف شده است", Toast.LENGTH_LONG).show());
+                        }
                         prefs.edit().putLong("analytics_last_success", System.currentTimeMillis())
                             .putLong("analytics_last_version_code", currentVersionCode).apply();
                     }
@@ -732,15 +748,27 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        appForeground = true;
+        liveHandler.removeCallbacks(liveHeartbeat);
         if (pageLoaded && web != null) {
             web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.ipadRefresh){window.ipadRefresh();}", null);
         }
         sendAnalyticsHeartbeat();
+        liveHandler.postDelayed(liveHeartbeat, ANALYTICS_INTERVAL_MS);
         // Global iPad View remains active while the floating controller is enabled.
         // Do not restore it merely because the user returns to this app.
     }
 
+    @Override protected void onPause() {
+        appForeground = false;
+        liveHandler.removeCallbacks(liveHeartbeat);
+        getPreferences(MODE_PRIVATE).edit().putLong("analytics_last_success", 0L).apply();
+        sendAnalyticsHeartbeat();
+        super.onPause();
+    }
+
     @Override protected void onDestroy() {
+        liveHandler.removeCallbacks(liveHeartbeat);
         try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Exception ignored) {}
         gfxExecutor.shutdownNow();
         analyticsExecutor.shutdown();
