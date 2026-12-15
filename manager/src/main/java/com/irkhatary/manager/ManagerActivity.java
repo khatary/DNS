@@ -31,28 +31,30 @@ public class ManagerActivity extends FragmentActivity {
  private String token="";
  private static final String BIO_PREF="manager_biometric", BIO_KEY="irkhatary_manager_bio";
  private LinearLayout root, content;
+ private ScrollView pageScroll;
+ private int dashboardScrollY=0;
  private TextView status;
  private boolean dashboardLoading=false, hasDashboard=false;
  private final android.os.Handler handler=new android.os.Handler();
  private final Runnable refresh=()->{ if(!token.isEmpty()) loadDashboard(); };
  private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
  private GradientDrawable bg(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
- private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(4),dp(5),dp(4),dp(5));return t;}
+ private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setHapticFeedbackEnabled(false);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(dp(4),dp(5),dp(4),dp(5));return t;}
  private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
  private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
  private void base(String title){
-  root=column();root.setBackgroundColor(Color.rgb(10,14,28));root.setPadding(dp(18),dp(18),dp(18),dp(18));
+  root=column();root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff0a1024,0xff101b35,0xff080d1b}));root.setPadding(dp(16),dp(14),dp(16),dp(18));root.setHapticFeedbackEnabled(false);
   LinearLayout header=row();
   Button gear=new Button(this);gear.setText("⚙");gear.setTextSize(18);gear.setTextColor(Color.WHITE);gear.setAllCaps(false);gear.setBackground(bg(0xff26365d,12));gear.setOnClickListener(v->showSecuritySettings());
-  header.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(46)));
-  TextView h=text(title,21,Color.WHITE,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,-2,1);hp.leftMargin=dp(10);header.addView(h,hp);
+  gear.setHapticFeedbackEnabled(false);header.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(46)));
+  TextView h=text(title,22,Color.WHITE,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,-2,1);hp.leftMargin=dp(10);header.addView(h,hp);
   root.addView(header);
   status=text("IR_Khatary • پنل مدیریت مستقل",12,0xff9aa9c9,false);root.addView(status);
   ScrollView scroll=new ScrollView(this);content=column();scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   setContentView(root);
  }
  private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setHintTextColor(0xff8894ad);e.setTextColor(Color.WHITE);e.setPadding(dp(12),dp(8),dp(12),dp(8));e.setBackground(bg(0xff1b2540,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(52));p.bottomMargin=dp(10);content.addView(e,p);return e;}
- private Button button(String label,Runnable action){Button b=new Button(this);b.setText(label);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setBackground(bg(0xff315bdb,14));b.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(50));p.bottomMargin=dp(10);content.addView(b,p);return b;}
+ private Button button(String label,Runnable action){Button b=new Button(this);b.setText(label);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setHapticFeedbackEnabled(false);b.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff2864e8,0xff6547d9}));b.setElevation(dp(3));b.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(50));p.bottomMargin=dp(10);content.addView(b,p);return b;}
  private void login(){
   handler.removeCallbacks(refresh);
   base("IR_Khatary Manager");content.addView(text("ورود مدیر",19,Color.WHITE,true));
@@ -89,9 +91,9 @@ public class ManagerActivity extends FragmentActivity {
   }
   JSONArray versions=stats.optJSONArray("versions");
   if(versions!=null && versions.length()>0){JSONObject latest=versions.optJSONObject(0);content.addView(text("آخرین نسخه ثبت‌شده: "+latest.optString("version_name")+"  •  "+latest.optInt("installs")+" دستگاه",16,0xff55e6a5,true));}
-  content.addView(text("نسخه‌های نصب‌شده",17,Color.WHITE,true));
+  content.addView(sectionTitle("نسخه‌های نصب‌شده","توزیع نسخه‌ها میان دستگاه‌های ثبت‌شده"));
   if(versions!=null)for(int i=0;i<versions.length();i++){JSONObject v=versions.optJSONObject(i);if(v!=null)content.addView(text("نسخه "+v.optString("version_name")+"  •  "+v.optInt("installs")+" نصب",14,0xffd5def2,false));}
-  content.addView(text("۲۰ نصب اخیر",17,Color.WHITE,true));
+  content.addView(sectionTitle("فعالیت‌های اخیر","آخرین دستگاه‌های گزارش‌دهنده به سرور"));
   JSONArray recent=stats.optJSONArray("recent");
   if(recent==null||recent.length()==0)content.addView(text("هنوز اطلاعاتی ثبت نشده است.",13,0xffaebbd4,false));
   else for(int i=0;i<recent.length();i++){
@@ -106,7 +108,7 @@ public class ManagerActivity extends FragmentActivity {
   status.setText("اتصال امن برقرار شد • به‌روزرسانی خودکار هر ۶۰ ثانیه");
   handler.removeCallbacks(refresh);handler.postDelayed(refresh,60000);
  }
- private void addMetric(LinearLayout parent,String label,int value){LinearLayout c=column();c.setPadding(dp(10),dp(10),dp(10),dp(10));c.setBackground(bg(0xff1b2540,14));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(94),1);p.setMargins(dp(3),dp(8),dp(3),dp(8));parent.addView(c,p);c.addView(text(label,11,0xffaebbd4,false));c.addView(text(String.valueOf(value),24,Color.WHITE,true));}
+ private TextView sectionTitle(String title,String subtitle){LinearLayout wrap=column();wrap.setPadding(dp(3),dp(16),dp(3),dp(4));wrap.addView(text(title,17,Color.WHITE,true));wrap.addView(text(subtitle,11,0xff8495b8,false));content.addView(wrap);return text("",1,Color.TRANSPARENT,false);}\n private void addMetric(LinearLayout parent,String label,int value){LinearLayout c=column();c.setGravity(Gravity.CENTER_VERTICAL);c.setPadding(dp(12),dp(10),dp(12),dp(10));int[] palette=label.contains("نصب")?new int[]{0xff173b68,0xff1d2852}:label.contains("فعال")?new int[]{0xff124c4a,0xff173c50}:new int[]{0xff3d2c68,0xff252b54};c.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,palette));c.setElevation(dp(2));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(104),1);p.setMargins(dp(4),dp(7),dp(4),dp(7));parent.addView(c,p);c.addView(text(label,11,0xffc2d3f4,true));TextView number=text(String.valueOf(value),27,Color.WHITE,true);number.setPadding(dp(3),dp(4),dp(3),0);c.addView(number);}
  private void loadDashboard(){loadDashboard(false);}
  private void loadDashboard(boolean manual){
   if(token.isEmpty()){login();return;}
