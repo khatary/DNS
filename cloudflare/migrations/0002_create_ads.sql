@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS ads (
  image_url TEXT NOT NULL DEFAULT '',
  target_url TEXT NOT NULL,
  video_url TEXT NOT NULL DEFAULT '',
+ media_type TEXT NOT NULL DEFAULT 'image',
  placement TEXT NOT NULL DEFAULT 'home',
  cta TEXT NOT NULL DEFAULT 'مشاهده',
  start_at TEXT NOT NULL,
