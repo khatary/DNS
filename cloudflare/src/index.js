@@ -82,7 +82,7 @@ export default {
       : await env.DB.prepare("SELECT i.install_id,i.app_id,i.version_name,i.version_code,i.first_seen,i.last_seen,COALESCE(c.blocked,0) blocked,COALESCE(c.reason,'') reason FROM installations i LEFT JOIN user_controls c ON c.install_id=i.install_id ORDER BY i.last_seen DESC LIMIT 100").all();
      return json({ok:true,users:rows.results||[]});
     }
-    const userMatch=path.match(/^\\/admin\\/users\\/(IRK-[0-9a-f]{24}|[0-9a-f-]{36})\\/(block|unblock)$/i);
+    const userMatch=path.match(/^\/admin\/users\/(IRK-[0-9a-f]{24}|[0-9a-f-]{36})\/(block|unblock)$/i);
     if(userMatch && request.method==="POST") {
      const id=userMatch[1], blocked=userMatch[2]==="block", b=await parseBody(request)||{}, reason=String(b.reason||"").slice(0,500);
      await env.DB.prepare("INSERT INTO user_controls (install_id,blocked,reason,updated_at) VALUES (?,?,?,?) ON CONFLICT(install_id) DO UPDATE SET blocked=excluded.blocked,reason=excluded.reason,updated_at=excluded.updated_at").bind(id,blocked?1:0,reason,iso()).run();
@@ -100,7 +100,7 @@ export default {
      await env.DB.prepare("INSERT INTO vip_subscriptions (id,install_id,starts_at,ends_at,status,note,created_at) VALUES (?,?,?,?, 'active',?,?)").bind(subId,id,new Date(start).toISOString(),new Date(end).toISOString(),note,iso()).run();
      return json({ok:true,id:subId});
     }
-    const vipMatch=path.match(/^\\/admin\\/vip\\/([0-9a-f-]+)\\/cancel$/i);
+    const vipMatch=path.match(/^\/admin\/vip\/([0-9a-f-]+)\/cancel$/i);
     if(vipMatch && request.method==="POST") { await env.DB.prepare("UPDATE vip_subscriptions SET status='cancelled' WHERE id=?").bind(vipMatch[1]).run(); return json({ok:true}); }
     if (request.method==="GET" && path==="/admin/updates") {
      const rows=await env.DB.prepare("SELECT * FROM app_updates ORDER BY version_code DESC LIMIT 100").all();
@@ -109,7 +109,7 @@ export default {
     if (request.method==="POST" && path==="/admin/updates") {
      const b=await parseBody(request); if(!b) return json({ok:false,error:"invalid_json"},400);
      const name=String(b.version_name||"").trim().slice(0,40), code=Number(b.version_code), apk=String(b.apk_url||"").trim(), notes=String(b.notes||"").slice(0,2000), force=b.force_update===true;
-     if(!name || !Number.isSafeInteger(code) || code<1 || !/^https:\\/\\//i.test(apk)) return json({ok:false,error:"invalid_update_fields"},400);
+     if(!name || !Number.isSafeInteger(code) || code<1 || !/^https:\/\//i.test(apk)) return json({ok:false,error:"invalid_update_fields"},400);
      const id=crypto.randomUUID();
      await env.DB.prepare("UPDATE app_updates SET active=0").run();
      await env.DB.prepare("INSERT INTO app_updates (id,version_name,version_code,apk_url,notes,force_update,active,created_at) VALUES (?,?,?,?,?,?,1,?)").bind(id,name,code,apk,notes,force?1:0,iso()).run();
