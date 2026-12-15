@@ -45,12 +45,13 @@ public class ManagerActivity extends FragmentActivity {
  private void base(String title){
   root=column();root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff0a1024,0xff101b35,0xff080d1b}));root.setPadding(dp(16),dp(14),dp(16),dp(18));root.setHapticFeedbackEnabled(false);
   LinearLayout header=row();
-  Button gear=new Button(this);gear.setText("⚙");gear.setTextSize(18);gear.setTextColor(Color.WHITE);gear.setAllCaps(false);gear.setBackground(bg(0xff26365d,12));gear.setOnClickListener(v->showSecuritySettings());
-  gear.setHapticFeedbackEnabled(false);header.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(46)));
+  if(!token.isEmpty()){Button gear=new Button(this);gear.setText("⚙");gear.setTextSize(18);gear.setTextColor(Color.WHITE);gear.setAllCaps(false);gear.setBackground(bg(0xff26365d,12));gear.setOnClickListener(v->showAppSettings());
+  gear.setHapticFeedbackEnabled(false);header.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(46)));}
   TextView h=text(title,22,Color.WHITE,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,-2,1);hp.leftMargin=dp(10);header.addView(h,hp);
   root.addView(header);
   status=text("IR_Khatary • پنل مدیریت مستقل",12,0xff9aa9c9,false);root.addView(status);
   ScrollView scroll=new ScrollView(this);content=column();scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  if(!token.isEmpty()) addNavigation();
   setContentView(root);
  }
  private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setHintTextColor(0xff8894ad);e.setTextColor(Color.WHITE);e.setPadding(dp(12),dp(8),dp(12),dp(8));e.setBackground(bg(0xff1b2540,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(52));p.bottomMargin=dp(10);content.addView(e,p);return e;}
@@ -102,7 +103,6 @@ public class ManagerActivity extends FragmentActivity {
    if(when.length()>16)when=when.substring(0,16);
    content.addView(text((i+1)+". "+item.optString("app_id","—")+" • نسخه "+item.optString("version_name","—")+"\nآخرین فعالیت: "+when,13,0xffd5def2,false));
   }
-  button("مدیریت تبلیغات",()->loadAds());
   button("به‌روزرسانی آمار",()->loadDashboard(true));
   button("خروج از حساب",()->{token="";login();});
   status.setText("اتصال امن برقرار شد • به‌روزرسانی خودکار هر ۶۰ ثانیه");
@@ -169,6 +169,53 @@ public class ManagerActivity extends FragmentActivity {
    try{JSONObject j=new JSONObject();j.put("title",title.getText().toString());j.put("body",body.getText().toString());j.put("target_url",url.getText().toString());j.put("image_url",image.getText().toString());j.put("video_url",video.getText().toString());j.put("media_type",mediaType.getText().toString().trim().toLowerCase(Locale.US));j.put("placement",placement.getText().toString());j.put("end_at",end.getText().toString());j.put("start_at",new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US).format(new Date()));request("POST","/admin/ads",j,(x,e)->runOnUiThread(()->{if(e!=null)toast("خطا: "+e);else{toast("تبلیغ ثبت شد");loadAds();}}));}catch(Exception ex){toast("اطلاعات نامعتبر است");}
   }).show();
  }
+
+ private void addNavigation(){
+  HorizontalScrollView navScroll=new HorizontalScrollView(this);navScroll.setHorizontalScrollBarEnabled(false);
+  LinearLayout nav=row();nav.setPadding(dp(2),dp(5),dp(2),dp(5));
+  String[][] items={{"آمار","▦"},{"تبلیغات","▣"},{"کاربران","♙"},{"VIP","★"},{"آپدیت","⇧"},{"زنده","●"}};
+  Runnable[] actions={()->loadDashboard(),()->loadAds(),()->loadUsers(""),()->loadVip(),()->loadUpdates(),()->showLive()};
+  for(int i=0;i<items.length;i++){final Runnable action=actions[i];LinearLayout cell=column();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(8),dp(5),dp(8),dp(5));cell.setBackground(bg(0xff172747,10));TextView icon=text(items[i][1],18,i==3?0xffffcf69:0xff69b8ff,true);icon.setGravity(Gravity.CENTER);cell.addView(icon);TextView label=text(items[i][0],10,Color.WHITE,true);label.setGravity(Gravity.CENTER);cell.addView(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(58),1);p.setMargins(dp(2),0,dp(2),0);nav.addView(cell,p);cell.setOnClickListener(v->action.run());}
+  navScroll.addView(nav);root.addView(navScroll,new LinearLayout.LayoutParams(-1,dp(66)));
+ }
+ private void loadUsers(String query){
+  try{String encoded=java.net.URLEncoder.encode(query,"UTF-8");request("GET","/admin/users?q="+encoded,null,(d,e)->runOnUiThread(()->{if(e!=null){toast("خطا: "+e);return;}showUsers(d,query);}));}catch(Exception e){toast("جستجو ناموفق بود");}
+ }
+ private void showUsers(JSONObject data,String query){
+  handler.removeCallbacks(refresh);base("شناسه کاربران");
+  EditText search=field("جستجو با شناسه IRK-...");
+  search.setText(query);
+  button("جستجوی شناسه",()->loadUsers(search.getText().toString().trim()));
+  JSONArray users=data.optJSONArray("users");
+  if(users==null||users.length()==0)content.addView(text("کاربری با این شناسه پیدا نشد.",14,0xffaebbd4,false));
+  else for(int i=0;i<users.length();i++){JSONObject u=users.optJSONObject(i);if(u==null)continue;String id=u.optString("install_id"),blocked=u.optInt("blocked")==1?"1":"0";
+   LinearLayout card=column();card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackground(bg(0xff182844,12));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(9);content.addView(card,cp);
+   card.addView(text(id,14,0xff7ddcff,true));card.addView(text("نسخه "+u.optString("version_name")+" • آخرین فعالیت: "+u.optString("last_seen"),12,0xffb7c4df,false));
+   card.addView(text(blocked.equals("1")?"وضعیت: مسدود":"وضعیت: مجاز",13,blocked.equals("1")?0xffff7777:0xff55e6a5,true));
+   buttonIn(card,blocked.equals("1")?"رفع مسدودی":"مسدودسازی",()->{String endpoint="/admin/users/"+id+(blocked.equals("1")?"/unblock":"/block");JSONObject b=new JSONObjectMap().put("reason","مدیریت توسط مدیر");request("POST",endpoint,b,(x,e)->runOnUiThread(()->{if(e!=null)toast("خطا: "+e);else loadUsers(query);}));});
+   buttonIn(card,"صدور اشتراک VIP",()->vipDialog(id));
+  }
+ }
+ private void buttonIn(LinearLayout parent,String label,Runnable action){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setHapticFeedbackEnabled(false);b.setBackground(bg(0xff294b7b,10));b.setOnClickListener(v->action.run());parent.addView(b,new LinearLayout.LayoutParams(-1,dp(44)));}
+ private void loadVip(){request("GET","/admin/vip",null,(d,e)->runOnUiThread(()->{if(e!=null){toast(e);return;}showVip(d);}));}
+ private void showVip(JSONObject data){handler.removeCallbacks(refresh);base("اشتراک‌های VIP");button("صدور اشتراک جدید",()->vipDialog(""));JSONArray rows=data.optJSONArray("subscriptions");if(rows==null||rows.length()==0)content.addView(text("هنوز اشتراکی صادر نشده است.",14,0xffaebbd4,false));else for(int i=0;i<rows.length();i++){JSONObject v=rows.optJSONObject(i);if(v==null)continue;content.addView(text(v.optString("install_id")+"\nشروع: "+v.optString("starts_at")+"\nپایان: "+v.optString("ends_at")+"\nوضعیت: "+v.optString("status"),13,Color.WHITE,false));}}
+ private void vipDialog(String preset){
+  LinearLayout box=column();box.setPadding(dp(10),dp(4),dp(10),dp(4));
+  EditText id=new EditText(this);id.setSingleLine(true);id.setHint("شناسه IRK-...");id.setText(preset);box.addView(id);
+  EditText start=new EditText(this);start.setSingleLine(true);start.setHint("شروع ISO: 2026-12-15T12:00:00Z");start.setText(new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'",Locale.US).format(new Date()));box.addView(start);
+  EditText end=new EditText(this);end.setSingleLine(true);end.setHint("پایان ISO: 2027-01-15T12:00:00Z");box.addView(end);
+  EditText note=new EditText(this);note.setSingleLine(true);note.setHint("یادداشت اختیاری");box.addView(note);
+  new AlertDialog.Builder(this).setTitle("صدور اشتراک VIP").setView(box).setNegativeButton("لغو",null).setPositiveButton("صدور",(d,w)->{try{JSONObject b=new JSONObject();b.put("install_id",id.getText().toString().trim());b.put("starts_at",start.getText().toString().trim());b.put("ends_at",end.getText().toString().trim());b.put("note",note.getText().toString());request("POST","/admin/vip",b,(x,e)->runOnUiThread(()->{if(e!=null)toast("صدور ناموفق: "+e);else{toast("اشتراک ثبت شد");loadVip();}}));}catch(Exception e){toast("اطلاعات نامعتبر است");}}).show();
+ }
+ private void loadUpdates(){request("GET","/admin/updates",null,(d,e)->runOnUiThread(()->{if(e!=null){toast(e);return;}showUpdates(d);}));}
+ private void showUpdates(JSONObject data){handler.removeCallbacks(refresh);base("به‌روزرسانی برنامه");button("ثبت نسخه جدید",()->updateDialog());JSONArray rows=data.optJSONArray("updates");if(rows==null||rows.length()==0)content.addView(text("نسخه‌ای برای انتشار ثبت نشده است.",14,0xffaebbd4,false));else for(int i=0;i<rows.length();i++){JSONObject u=rows.optJSONObject(i);if(u!=null)content.addView(text("نسخه "+u.optString("version_name")+" • کد "+u.optInt("version_code")+"\n"+u.optString("apk_url")+"\n"+u.optString("notes"),13,Color.WHITE,false));}}
+ private void updateDialog(){LinearLayout box=column();box.setPadding(dp(10),dp(4),dp(10),dp(4));EditText name=new EditText(this);name.setHint("نام نسخه، مثال 4.8.0");box.addView(name);EditText code=new EditText(this);code.setInputType(2);code.setHint("Version code");box.addView(code);EditText url=new EditText(this);url.setHint("لینک مستقیم APK با HTTPS");box.addView(url);EditText notes=new EditText(this);notes.setHint("توضیحات تغییرات");box.addView(notes);CheckBox force=new CheckBox(this);force.setText("به‌روزرسانی اجباری");force.setTextColor(Color.WHITE);box.addView(force);new AlertDialog.Builder(this).setTitle("انتشار نسخه جدید").setView(box).setNegativeButton("لغو",null).setPositiveButton("انتشار",(d,w)->{try{JSONObject b=new JSONObject();b.put("version_name",name.getText().toString().trim());b.put("version_code",Integer.parseInt(code.getText().toString()));b.put("apk_url",url.getText().toString().trim());b.put("notes",notes.getText().toString());b.put("force_update",force.isChecked());request("POST","/admin/updates",b,(x,e)->runOnUiThread(()->{if(e!=null)toast("انتشار ناموفق: "+e);else{toast("نسخه در سرور ثبت شد");loadUpdates();}}));}catch(Exception e){toast("کد نسخه نامعتبر است");}}).show();}
+ private boolean liveMonitoring=false; private final Runnable livePoll=new Runnable(){@Override public void run(){if(!liveMonitoring||token.isEmpty())return;request("GET","/admin/live",null,(d,e)->runOnUiThread(()->{if(e==null&&liveMonitoring)renderLiveCounts(d);handler.postDelayed(this,5000);}));}};
+ private void showLive(){handler.removeCallbacks(refresh);base("کاربران زنده");content.addView(text("فقط نشست‌هایی که در ۴۵ ثانیه اخیر heartbeat داده‌اند محاسبه می‌شوند.",12,0xffaebbd4,false));button(liveMonitoring?"توقف پایش":"START • شروع پایش زنده",()->{liveMonitoring=!liveMonitoring;handler.removeCallbacks(livePoll);if(liveMonitoring){toast("پایش زنده شروع شد");handler.post(livePoll);}else{toast("پایش زنده متوقف شد");showLive();}});button("STOP • توقف پایش",()->{liveMonitoring=false;handler.removeCallbacks(livePoll);showLive();});request("GET","/admin/live",null,(d,e)->runOnUiThread(()->{if(e!=null)content.addView(text("آمار زنده در دسترس نیست: "+e,13,0xffffb36b,false));else renderLiveCounts(d);}));}
+ private void renderLiveCounts(JSONObject d){if(content==null)return;content.removeAllViews();content.addView(text(liveMonitoring?"پایش زنده فعال است":"پایش متوقف است",14,liveMonitoring?0xff55e6a5:0xffffb36b,true));metricLine("برنامه در پیش‌زمینه",d.optInt("foreground_users"),0xff2864e8);metricLine("DNS متصل و فعال",d.optInt("dns_connected_users"),0xff087d65);content.addView(text("آخرین بررسی: "+d.optString("checked_at"),11,0xffaebbd4,false));button("STOP / START",()->{liveMonitoring=!liveMonitoring;handler.removeCallbacks(livePoll);if(liveMonitoring)handler.post(livePoll);else showLive();});}
+ private void metricLine(String label,int value,int color){LinearLayout c=column();c.setPadding(dp(14),dp(10),dp(14),dp(10));c.setBackground(bg(color,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(90));p.bottomMargin=dp(10);content.addView(c,p);c.addView(text(label,13,Color.WHITE,true));c.addView(text(String.valueOf(value),27,Color.WHITE,true));}
+ private void showAppSettings(){String[] choices={"زبان: فارسی","Language: English","تم: تیره","Theme: Light","امنیت: ورود با اثر انگشت"};new AlertDialog.Builder(this).setTitle("تنظیمات پنل").setItems(choices,(d,which)->{if(which==0||which==1){getPreferences(MODE_PRIVATE).edit().putString("manager_language",which==0?"fa":"en").apply();toast(which==0?"زبان فارسی ذخیره شد":"English preference saved");}else if(which==2||which==3){getPreferences(MODE_PRIVATE).edit().putBoolean("manager_dark",which==2).apply();toast("تم ذخیره شد؛ برای اعمال کامل صفحه را دوباره باز کنید");}else showSecuritySettings();}).show();}
+
  interface Callback{void done(JSONObject data,String error);}
  private void request(String method,String path,JSONObject body,Callback cb){
   new Thread(()->{HttpURLConnection c=null;try{c=(HttpURLConnection)new URL(API+path).openConnection();c.setRequestMethod(method);c.setConnectTimeout(15000);c.setReadTimeout(25000);if(!token.isEmpty())c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Content-Type","application/json");if(body!=null){c.setDoOutput(true);try(OutputStream o=c.getOutputStream()){o.write(body.toString().getBytes(StandardCharsets.UTF_8));}}int code=c.getResponseCode();InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);JSONObject data=new JSONObject(out.toString("UTF-8"));if(code<200||code>=300)cb.done(data,data.optString("error","HTTP "+code));else cb.done(data,null);}catch(Exception e){cb.done(null,e.getMessage()==null?"network_error":e.getMessage());}finally{if(c!=null)c.disconnect();}}).start();
