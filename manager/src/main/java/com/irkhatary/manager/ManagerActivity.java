@@ -278,5 +278,5 @@ public class ManagerActivity extends FragmentActivity {
  }
  private void deleteBioKey(){try{KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);if(ks.containsAlias(BIO_KEY))ks.deleteEntry(BIO_KEY);}catch(Exception ignored){}}
  @Override public void onCreate(Bundle b){super.onCreate(b);if(getPreferences(MODE_PRIVATE).getBoolean(BIO_PREF,false))biometricLogin();else login();}
- @Override protected void onDestroy(){handler.removeCallbacks(refresh);super.onDestroy();}
+ @Override protected void onDestroy(){handler.removeCallbacks(refresh);handler.removeCallbacks(livePoll);super.onDestroy();}
 }
