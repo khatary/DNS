@@ -73,7 +73,7 @@ export default {
    if (!await admin(request,env)) return json({ok:false,error:"unauthorized"},401);
    if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
     if (request.method==="GET" && path==="/admin/live") {
-     const row=await env.DB.prepare("SELECT SUM(CASE WHEN app_foreground=1 THEN 1 ELSE 0 END) foreground_users,SUM(CASE WHEN app_foreground=1 AND vpn_connected=1 THEN 1 ELSE 0 END) dns_connected_users FROM live_sessions WHERE last_seen>=datetime('now','-45 seconds')").first();
+     const row=await env.DB.prepare("SELECT SUM(CASE WHEN app_foreground=1 THEN 1 ELSE 0 END) foreground_users,SUM(CASE WHEN app_foreground=1 AND vpn_connected=1 THEN 1 ELSE 0 END) dns_connected_users FROM live_sessions WHERE datetime(last_seen)>=datetime('now','-45 seconds')").first();
      return json({ok:true,foreground_users:row?.foreground_users||0,dns_connected_users:row?.dns_connected_users||0,live_users:row?.dns_connected_users||0,checked_at:iso()});
     }
     if (request.method==="GET" && path==="/admin/users") {
