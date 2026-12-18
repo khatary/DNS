@@ -1607,6 +1607,21 @@ setTimeout(hideStartupSplash,2000);
   <div class="ipv6-ad-actions"><button id="ipv6AdCta" type="button">مشاهده</button><button id="ipv6AdSkip" type="button" disabled>رد کردن در ۵ ثانیه</button></div>
  </div>
 </div>
+
+<style id="connect-button-face-color-restore">
+/* Restore the original blue/cyan/violet color inside the connect circle. */
+#mainFrame>.orb-sec>.orb-wrap>.orb:not(.connected):not(.connecting){
+  background:radial-gradient(circle at 35% 25%,#5ef0ff 0%,#00b8ff 22%,#0077ff 48%,#0a1a4a 100%)!important;
+  box-shadow:0 0 0 5px #0a2a4a,0 0 0 9px #00e5ff,0 0 0 14px #0088ff88,0 0 32px #00e5ffaa,inset 0 0 36px #00d4ff77!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connected{
+  background:radial-gradient(circle at 35% 25%,#55ffc4 0%,#087e83 35%,#06445d 70%,#071b37 100%)!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting{
+  background:radial-gradient(circle at 35% 25%,#a7f5ff 0%,#168bff 24%,#6037d6 58%,#11133f 100%)!important;
+}
+</style>
+
 </body></html>
 <style id="settings-full-width-square">
 /* Settings panel fills the viewport edge-to-edge with square corners. */
