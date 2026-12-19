@@ -1625,6 +1625,38 @@ setTimeout(hideStartupSplash,2000);
 
 
 
+
+<style id="universal-connect-button-filled-v1">
+/* One identical, fully colored button face in every app theme and state. */
+#mainFrame>.orb-sec>.orb-wrap>.orb,
+#mainFrame>.orb-sec>.orb-wrap>.orb.connected,
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting{
+  background:radial-gradient(circle at 32% 24%,
+    #d8fbff 0%,
+    #65dcff 13%,
+    #168cff 34%,
+    #5145e8 61%,
+    #27145f 83%,
+    #101638 100%)!important;
+  border:2px solid #9cecff!important;
+  box-shadow:
+    0 0 0 5px #102653,
+    0 0 0 9px #19c8ff,
+    0 0 0 13px #654cff,
+    0 0 34px #20caffcc,
+    0 0 58px #623dff88,
+    inset 0 0 22px #b5f5ff88,
+    inset 0 -18px 30px #120d4dcc!important;
+  color:#fff!important;
+}
+#mainFrame>.orb-sec>.orb>.power,
+#mainFrame>.orb-sec>.orb.connected>.power,
+#mainFrame>.orb-sec>.orb.connecting>.power{
+  color:#fff!important;
+  filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 13px #55dfff)!important;
+}
+</style>
+
 </body></html>
 <style id="settings-full-width-square">
 /* Settings panel fills the viewport edge-to-edge with square corners. */
