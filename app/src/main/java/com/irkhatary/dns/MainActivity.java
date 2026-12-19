@@ -640,26 +640,26 @@ public class MainActivity extends Activity {
                 int latency = -1;
                 HttpURLConnection connection = null;
                 try {
-                    byte[] query = new byte[] {
-                        0x49,0x52, 0x01,0x00, 0x00,0x01, 0x00,0x00, 0x00,0x00, 0x00,0x00,
-                        0x09,'p','u','b','g','m','o','b','i','l','e',
-                        0x03,'c','o','m', 0x00, 0x00,0x01, 0x00,0x01
-                    };
-                    connection = (HttpURLConnection) new URL("https://cloudflare-dns.com/dns-query").openConnection();
-                    connection.setRequestMethod("POST");
-                    connection.setConnectTimeout(5000);
-                    connection.setReadTimeout(5000);
-                    connection.setDoOutput(true);
-                    connection.setRequestProperty("Content-Type", "application/dns-message");
-                    connection.setRequestProperty("Accept", "application/dns-message");
-                    connection.getOutputStream().write(query);
+                    // Cloudflare DoH JSON endpoint. A valid DNS answer (Status 0)
+                    // is required; HTTP success alone is not treated as a ping.
+                    URL url = new URL("https://cloudflare-dns.com/dns-query?name=example.com&type=A");
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setRequestMethod("GET");
+                    connection.setConnectTimeout(8000);
+                    connection.setReadTimeout(8000);
+                    connection.setRequestProperty("Accept", "application/dns-json");
+                    connection.setRequestProperty("Cache-Control", "no-cache");
                     int code = connection.getResponseCode();
                     if (code == 200) {
                         java.io.InputStream input = connection.getInputStream();
-                        byte[] buffer = new byte[512];
-                        int count = input.read(buffer);
+                        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                        byte[] buffer = new byte[1024];
+                        int n;
+                        while ((n = input.read(buffer)) != -1) output.write(buffer, 0, n);
                         input.close();
-                        if (count >= 12 && (buffer[2] & 0x80) != 0 && (buffer[3] & 0x0f) == 0) {
+                        String body = new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                        org.json.JSONObject response = new org.json.JSONObject(body);
+                        if (response.optInt("Status", -1) == 0 && response.has("Answer")) {
                             ok = true;
                             latency = (int)(android.os.SystemClock.elapsedRealtime() - start);
                         }
