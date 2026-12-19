@@ -1799,3 +1799,70 @@ body.theme-gaming .bg{
 }
 </style>
 
+
+<style id="rounded-home-and-refined-orb-v2">
+/* Rounded upper corners of the home surface and its header. */
+#mainFrame{
+  border-radius:20px 20px 0 0!important;
+  overflow:hidden!important;
+}
+#mainFrame>.hdr{
+  width:calc(100% - 8px)!important;
+  margin:3px 4px 0!important;
+  border-radius:18px!important;
+}
+/* Reduce the visible connect control by exactly 5 CSS pixels. */
+#mainFrame>.orb-sec>.orb-wrap>.orb{
+  width:135px!important;
+  height:135px!important;
+  border-radius:50%!important;
+}
+/* Match the supplied reference: deep navy face, teal/cyan luminous ring,
+   subtle green glow; same appearance regardless of selected theme. */
+#mainFrame>.orb-sec>.orb-wrap>.orb,
+#mainFrame>.orb-sec>.orb-wrap>.orb.connected,
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting{
+  border-radius:50%!important;
+  background:radial-gradient(circle at 50% 43%,
+    #173b53 0%,
+    #102a43 38%,
+    #091a32 70%,
+    #071329 100%)!important;
+  border:3px solid #21f0cf!important;
+  box-shadow:
+    0 0 0 4px #082a42,
+    0 0 0 7px #00d9f5,
+    0 0 17px 3px #00e9d0cc,
+    0 0 31px 7px #00d8ff66,
+    inset 0 0 18px #00e9d055,
+    inset 0 0 34px #07152d!important;
+  color:#fff!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb>.power{
+  color:#f4ffff!important;
+  filter:drop-shadow(0 0 5px #cfffff) drop-shadow(0 0 11px #00e9d0)!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connected{
+  border-color:#27f6bd!important;
+  box-shadow:
+    0 0 0 4px #073a38,
+    0 0 0 7px #16f0bb,
+    0 0 18px 4px #00ffb7cc,
+    0 0 32px 8px #00d99a66,
+    inset 0 0 22px #00ffb755,
+    inset 0 0 34px #07152d!important;
+}
+#mainFrame>.orb-sec>.orb-wrap>.orb.connecting{
+  border-color:#35e9ff!important;
+  box-shadow:
+    0 0 0 4px #082a42,
+    0 0 0 7px #20dfff,
+    0 0 19px 4px #00d9ffdd,
+    0 0 34px 8px #00aaff77,
+    inset 0 0 22px #00dfff66,
+    inset 0 0 34px #07152d!important;
+}
+@media(max-height:720px){
+  #mainFrame>.orb-sec>.orb-wrap>.orb{width:135px!important;height:135px!important}
+}
+</style>
