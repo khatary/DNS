@@ -1870,3 +1870,47 @@ body.theme-gaming .bg{
   #mainFrame>.orb-sec>.orb-wrap>.orb{width:135px!important;height:135px!important}
 }
 </style>
+
+<style id="opaque-connect-orb-fix-v1">
+/* Force a solid, opaque face on the actual connect button, in every state/theme. */
+#orb.orb,
+#orb.orb.connected,
+#orb.orb.connecting{
+  opacity:1!important;
+  background-color:#0b1b34!important;
+  background-image:radial-gradient(ellipse at 48% 42%,
+    #24445a 0%,
+    #172e49 38%,
+    #0d203b 68%,
+    #08152b 100%)!important;
+  background-blend-mode:normal!important;
+  border:3px solid #22f0cf!important;
+  border-radius:50%!important;
+  box-shadow:
+    0 0 0 4px #062d43,
+    0 0 0 7px #00d9f5,
+    0 0 18px 4px #00e9d0cc,
+    0 0 34px 8px #00bfff66,
+    inset 0 0 0 2px #a0fff0aa,
+    inset 0 0 26px #00e9d044!important;
+  isolation:isolate!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#orb.orb::before{
+  background:radial-gradient(circle,#24445a 0%,#102743 68%,#08152b 100%)!important;
+  opacity:1!important;
+}
+#orb.orb .power{
+  opacity:1!important;
+  color:#f4ffff!important;
+  filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 13px #00e9d0)!important;
+}
+#orb.orb.connected{
+  background-image:radial-gradient(ellipse at 48% 42%,#1d4b52 0%,#123b43 48%,#071d2b 100%)!important;
+  border-color:#25ffc1!important;
+}
+#orb.orb.connecting{
+  background-image:radial-gradient(ellipse at 48% 42%,#24445a 0%,#172e49 38%,#0d203b 68%,#08152b 100%)!important;
+}
+</style>
