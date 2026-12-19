@@ -632,6 +632,48 @@ public class MainActivity extends Activity {
                 }});
             }});
         }
+
+        @android.webkit.JavascriptInterface public void scanCloudflareDoh() {
+            scanner.execute(new Runnable() { @Override public void run() {
+                long start = android.os.SystemClock.elapsedRealtime();
+                boolean ok = false;
+                int latency = -1;
+                HttpURLConnection connection = null;
+                try {
+                    byte[] query = new byte[] {
+                        0x49,0x52, 0x01,0x00, 0x00,0x01, 0x00,0x00, 0x00,0x00, 0x00,0x00,
+                        0x09,'p','u','b','g','m','o','b','i','l','e',
+                        0x03,'c','o','m', 0x00, 0x00,0x01, 0x00,0x01
+                    };
+                    connection = (HttpURLConnection) new URL("https://cloudflare-dns.com/dns-query").openConnection();
+                    connection.setRequestMethod("POST");
+                    connection.setConnectTimeout(5000);
+                    connection.setReadTimeout(5000);
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Content-Type", "application/dns-message");
+                    connection.setRequestProperty("Accept", "application/dns-message");
+                    connection.getOutputStream().write(query);
+                    int code = connection.getResponseCode();
+                    if (code == 200) {
+                        java.io.InputStream input = connection.getInputStream();
+                        byte[] buffer = new byte[512];
+                        int count = input.read(buffer);
+                        input.close();
+                        if (count >= 12 && (buffer[2] & 0x80) != 0 && (buffer[3] & 0x0f) == 0) {
+                            ok = true;
+                            latency = (int)(android.os.SystemClock.elapsedRealtime() - start);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    ok = false;
+                } finally { if (connection != null) connection.disconnect(); }
+                final boolean result = ok;
+                final int ms = latency;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (web != null) web.evaluateJavascript("window.onDohPingResult(" + result + "," + ms + ")", null);
+                }});
+            }});
+        }
         @android.webkit.JavascriptInterface public String appVersion() { return "2.1"; }
         @android.webkit.JavascriptInterface public void openTelegram() { runOnUiThread(new Runnable() { @Override public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/IR_Khatary_DNS"))); } catch (Exception ignored) {} }}); }
         @android.webkit.JavascriptInterface public void openAdUrl(final String url) {
