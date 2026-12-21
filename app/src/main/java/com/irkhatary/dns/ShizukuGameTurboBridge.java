@@ -154,7 +154,7 @@ public final class ShizukuGameTurboBridge {
         String thermal=out.optString("thermal","");
         out.put("cpuTemp",findTemp(thermal,"cpu"));
         out.put("gpuTemp",findTemp(thermal,"gpu"));
-        out.put("displayRefresh",context.getResources().getDisplayMetrics().refreshRate);
+        try { android.view.Display display = ((android.view.WindowManager)context.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay(); out.put("displayRefresh", display == null ? 0f : display.getRefreshRate()); } catch (Throwable ignored) { out.put("displayRefresh", 0f); }
         Intent battery=context.registerReceiver(null,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if(battery!=null)out.put("batteryTemp",battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,0));
         return out;
