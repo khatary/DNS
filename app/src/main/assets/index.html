@@ -272,6 +272,31 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .ipad-enable,.ipad-disable{width:100%;margin-top:14px;min-height:48px;font-weight:900;border-radius:14px}
 .ipad-enable{background:linear-gradient(100deg,#00a9ff,#7547ff);border:1px solid #76caff}
 .ipad-disable{background:linear-gradient(100deg,#9b243b,#e04a64);border:1px solid #ff8194}
+
+/* IR_Khatary Game Turbo */
+.gtpage{gap:12px}
+.gt-hero{width:100%;max-width:560px;padding:18px 15px;border:1px solid #6c55df;border-radius:20px;text-align:center;background:linear-gradient(145deg,#19265f,#24114d 58%,#09142f);box-shadow:0 10px 28px #0009,0 0 24px #795cff35}
+.gt-hero h1{margin:0;font-size:27px;font-weight:1000;letter-spacing:1.5px;direction:ltr;background:linear-gradient(90deg,#00e5ff,#bd7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gt-hero p{margin:7px 0 0;color:#b8c8f5;font-size:11px;line-height:1.8}
+.gt-panel{width:100%;max-width:560px;padding:13px;border:1px solid #344b9d;border-radius:17px;background:linear-gradient(155deg,#111d4c,#080d25);box-shadow:0 8px 22px #0008}
+.gt-status-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;color:#dce7ff;font-size:12px;border-bottom:1px solid #293b77}
+.gt-status-row b{color:#ff7587;font-size:11px}
+.gt-status-row b.ok{color:#2effa7}
+.gt-switch{width:100%;min-height:54px;margin-top:12px;padding:10px 14px;border:1px solid #5b65b8;border-radius:15px;background:linear-gradient(105deg,#142c58,#29165b);display:flex;align-items:center;justify-content:space-between;gap:12px;color:#fff;font-size:14px;font-weight:900;box-shadow:0 0 18px #684cff25}
+.gt-switch.on{border-color:#00e5bd;background:linear-gradient(105deg,#075344,#17376a);box-shadow:0 0 20px #00e5bd35}
+.gt-switch-track{width:48px;height:27px;border-radius:30px;background:#303b61;padding:3px;flex-shrink:0}
+.gt-switch-track i{display:block;width:21px;height:21px;border-radius:50%;background:#aab8e5;transition:transform .2s,background .2s}
+.gt-switch.on .gt-switch-track{background:#087e70}
+.gt-switch.on .gt-switch-track i{transform:translateX(21px);background:#fff}
+.gt-metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;max-width:560px}
+.gt-metric{min-width:0;padding:12px;border:1px solid #2d427f;border-radius:14px;background:linear-gradient(145deg,#111c43,#090f27);text-align:center}
+.gt-metric small{display:block;color:#9eadd9;font-size:10px;margin-bottom:6px}
+.gt-metric b{display:block;color:#eaf4ff;font-size:14px;direction:ltr;overflow-wrap:anywhere}
+.gt-metric em{display:block;color:#8296ca;font-size:9px;font-style:normal;margin-top:4px}
+.gt-refresh{width:100%;max-width:560px;min-height:43px;border:1px solid #4d70c9;border-radius:12px;background:linear-gradient(100deg,#123b62,#302064);color:#eaf6ff;font-size:12px;font-weight:900}
+.gt-result{width:100%;max-width:560px;min-height:48px;padding:12px;border:1px solid #354caa;border-radius:13px;background:#070d23;color:#b8c9ff;text-align:center;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.gt-note{width:100%;max-width:560px;color:#9eadd9;text-align:center;font-size:10px;line-height:1.9;margin:0 0 10px}
+
 </style><style>/* compact single-screen GFX layout */
 .gfxpage{padding:calc(max(7px,env(safe-area-inset-top)) + 52px) 12px calc(7px + env(safe-area-inset-bottom));overflow:hidden;justify-content:flex-start;gap:6px}
 .gfxpage>*{flex-shrink:1;min-height:0}
@@ -1113,6 +1138,25 @@ button{font-family:inherit;color:inherit;cursor:pointer}
  </div>
 </div>
 </div>
+<div id="gameTurboPage" class="gfxpage gtpage" aria-hidden="true">
+ <button class="gfxback" onclick="closeGameTurbo()" aria-label="Back"><span>›</span><span>بازگشت</span></button>
+ <div class="gt-hero"><h1>GAME TURBO</h1><p>پروفایل عملکرد پیشرفته برای PUBG MOBILE<br>مدیریت حالت عملکرد از طریق Shizuku</p></div>
+ <div class="gt-panel">
+  <div class="gt-status-row"><span>Shizuku Service</span><b id="gtShizukuState">در حال بررسی</b></div>
+  <div class="gt-status-row"><span>Fixed Performance Mode</span><b id="gtModeState">غیرفعال</b></div>
+  <button class="gt-switch" id="gtToggleBtn" onclick="toggleGameTurbo()" aria-pressed="false"><span id="gtToggleText">فعال‌سازی حالت عملکرد</span><span class="gt-switch-track"><i></i></span></button>
+ </div>
+ <div class="gt-metrics">
+  <div class="gt-metric"><small>CPU · Core 0</small><b id="gtCpuFreq">—</b><em>فرکانس فعلی</em></div>
+  <div class="gt-metric"><small>CPU · Max</small><b id="gtCpuMax">—</b><em>حداکثر مجاز گزارش‌شده</em></div>
+  <div class="gt-metric"><small>GPU · Adreno</small><b id="gtGpuFreq">—</b><em>فرکانس فعلی، در صورت دسترسی</em></div>
+  <div class="gt-metric"><small>Thermal Status</small><b id="gtThermal">—</b><em>وضعیت سرویس حرارتی اندروید</em></div>
+ </div>
+ <button class="gt-refresh" onclick="refreshGameTurbo()">↻ به‌روزرسانی وضعیت سخت‌افزار</button>
+ <div class="gt-result" id="gtResult">برای فعال‌سازی، Shizuku باید اجرا و مجوز آن به برنامه داده شده باشد.</div>
+ <p class="gt-note">این حالت در صورت پشتیبانی رام، Fixed Performance Mode اندروید را درخواست می‌کند. فرکانس CPU/GPU مستقیماً قفل نمی‌شود و محافظت حرارتی دستگاه همچنان فعال می‌ماند. پس از پایان بازی، حالت را خاموش کن.</p>
+</div>
+
 <div id="ipadPage" class="gfxpage ipadpage" aria-hidden="true">
  <button class="gfxback ipad-page-close" onclick="closeIpadView()" aria-label="Back"><span>›</span><span>بازگشت</span></button>
  <div class="ipad-hero ipad-hero-compact"><h1>iPad Viwe</h1></div>
@@ -1141,6 +1185,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <div class="quick-actions">
 <button class="fpsopt" onclick="openGfx()" aria-label="Open GFX Tool"><span>120FPS</span></button>
 <button class="fpsopt" onclick="openIpadView()" aria-label="Open iPad View"><span>iPad View</span></button>
+<button class="fpsopt" onclick="openGameTurbo()" aria-label="Open Game Turbo"><span>Game Turbo</span></button>
 </div>
 <div class="orb-sec">
 
@@ -1153,6 +1198,35 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <div class="home-note" data-fa="بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile" data-en="Gaming DNS optimizer for PUBG Mobile" data-ar="محسّن DNS للألعاب لتحسين تجربة PUBG Mobile">بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile</div>
 </div>
 <script>
+
+
+function gameTurboNative(name,args){try{if(window.AndroidApp&&typeof AndroidApp[name]==='function')return AndroidApp[name].apply(AndroidApp,args||[])}catch(e){}return undefined}
+function openGameTurbo(){$('gameTurboPage').classList.add('show');refreshGameTurbo();if(gameTurboNative('shizukuStatus')!=='granted'){gameTurboNative('requestShizuku');$('gtResult').innerText='Shizuku را Start کن و مجوز IR_Khatary DNS را تأیید کن.'}}
+function closeGameTurbo(){$('gameTurboPage').classList.remove('show')}
+function refreshGameTurbo(){
+ var shz=gameTurboNative('shizukuStatus'),granted=shz==='granted';
+ $('gtShizukuState').innerText=granted?'متصل':'قطع / بدون مجوز';
+ $('gtShizukuState').className=granted?'ok':'';
+ var raw=gameTurboNative('getGameTurboStatus');
+ try{var s=JSON.parse(raw||'{}');var active=!!s.active;$('gtModeState').innerText=active?'فعال':'غیرفعال';$('gtModeState').className=active?'ok':'';$('gtToggleBtn').classList.toggle('on',active);$('gtToggleBtn').setAttribute('aria-pressed',active?'true':'false');$('gtToggleText').innerText=active?'خاموش کردن حالت عملکرد':'فعال‌سازی حالت عملکرد'}catch(e){}
+ if(granted)gameTurboNative('refreshGameTurbo');
+}
+function toggleGameTurbo(){
+ var raw=gameTurboNative('getGameTurboStatus'),active=false;try{active=!!JSON.parse(raw||'{}').active}catch(e){}
+ if(gameTurboNative('shizukuStatus')!=='granted'){$('gtResult').innerText='ابتدا Shizuku را Start کن و مجوز برنامه را بده.';gameTurboNative('requestShizuku');return}
+ var r=gameTurboNative('setGameTurboEnabled',[!active]);
+ if(r!=='pending')$('gtResult').innerText=typeof r==='string'?r:'درخواست اجرا نشد';
+ else $('gtResult').innerText=active?'در حال خاموش کردن حالت عملکرد…':'در حال درخواست Fixed Performance Mode…';
+}
+window.onGameTurboResult=function(ok,msg){$('gtResult').style.color=ok?'#2effa7':'#ff7587';$('gtResult').innerText=msg||'';refreshGameTurbo()}
+window.onGameTurboMetrics=function(raw){
+ try{var m=typeof raw==='string'?JSON.parse(raw):raw;
+ function freq(v){var n=Number(v);if(!isFinite(n)||n<=0)return 'در دسترس نیست';if(n>100000000)return (n/1000000).toFixed(0)+' MHz';if(n>100000)return (n/1000).toFixed(0)+' MHz';return n+' MHz'}
+ $('gtCpuFreq').innerText=freq(m.cpuCurrent);$('gtCpuMax').innerText=freq(m.cpuMax);$('gtGpuFreq').innerText=freq(m.gpuCurrent);
+ $('gtThermal').innerText=m.thermal&&m.thermal.length?String(m.thermal).slice(0,42):'اطلاعات در دسترس نیست';
+ if(m.fixedState&&m.fixedState.length)$('gtModeState').title=m.fixedState;
+ }catch(e){$('gtResult').innerText='خواندن اطلاعات سخت‌افزار کامل نشد.'}
+}
 
 function ipadNative(name,args){try{if(window.AndroidApp&&typeof AndroidApp[name]==='function')return AndroidApp[name].apply(AndroidApp,args||[])}catch(e){}return undefined}
 function openIpadView(){$('ipadPage').classList.add('show');ipadRefresh();requestIpadPermissions()}
