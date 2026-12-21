@@ -247,6 +247,31 @@ public class MainActivity extends Activity {
             try { return rikka.shizuku.Shizuku.pingBinder() ? "connected" : "disconnected"; }
             catch (Throwable e) { return "disconnected"; }
         }
+        @android.webkit.JavascriptInterface public String getHomeHardwareMetrics() {
+            try {
+                org.json.JSONObject info = new org.json.JSONObject();
+                android.app.ActivityManager am = (android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                if (am != null) am.getMemoryInfo(mi);
+                info.put("ramTotal", mi.totalMem);
+                info.put("ramAvailable", mi.availMem);
+                android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+                long block = fs.getBlockSizeLong();
+                info.put("storageTotal", fs.getBlockCountLong() * block);
+                info.put("storageAvailable", fs.getAvailableBlocksLong() * block);
+                android.view.Display display = ((android.view.WindowManager)getSystemService(WINDOW_SERVICE)).getDefaultDisplay();
+                info.put("refreshRate", display == null ? 0f : display.getRefreshRate());
+                if (Build.VERSION.SDK_INT >= 31) {
+                    info.put("socModel", Build.SOC_MODEL == null ? "" : Build.SOC_MODEL);
+                    info.put("socManufacturer", Build.SOC_MANUFACTURER == null ? "" : Build.SOC_MANUFACTURER);
+                } else {
+                    info.put("socModel", Build.HARDWARE == null ? "" : Build.HARDWARE);
+                }
+                android.content.Intent battery = registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+                if (battery != null) info.put("batteryTemp", battery.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0));
+                return info.toString();
+            } catch (Throwable e) { return ""; }
+        }
         @android.webkit.JavascriptInterface public String getDeviceInfo() {
             try {
                 org.json.JSONObject info = new org.json.JSONObject();
