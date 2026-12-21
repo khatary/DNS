@@ -1144,8 +1144,17 @@ button{font-family:inherit;color:inherit;cursor:pointer}
  <div class="gt-panel">
   <div class="gt-status-row"><span>Shizuku Service</span><b id="gtShizukuState">در حال بررسی</b></div>
   <div class="gt-status-row"><span>Fixed Performance Mode</span><b id="gtModeState">غیرفعال</b></div>
-  <button class="gt-switch" id="gtToggleBtn" onclick="toggleGameTurbo()" aria-pressed="false"><span id="gtToggleText">فعال‌سازی حالت عملکرد</span><span class="gt-switch-track"><i></i></span></button>
  </div>
+ <div class="hw-usage" id="homeHardwareOverview">
+ <div class="hw-gauge-card">
+  <div class="hw-gauge-title"><span>RAM</span><b id="homeRamPct">--%</b></div>
+  <div class="hw-arc-wrap"><svg viewBox="0 0 132 78" role="img" aria-label="RAM usage"><path class="hw-arc-track" d="M14 68 A52 52 0 0 1 118 68"/><path class="hw-arc-value" id="homeRamArc" d="M14 68 A52 52 0 0 1 118 68"/></svg><div class="hw-arc-value-text" id="homeRamText">-- / -- GB</div></div>
+ </div>
+ <div class="hw-gauge-card">
+  <div class="hw-gauge-title"><span>STORAGE</span><b id="homeStoragePct">--%</b></div>
+  <div class="hw-arc-wrap"><svg viewBox="0 0 132 78" role="img" aria-label="Storage usage"><path class="hw-arc-track" d="M14 68 A52 52 0 0 1 118 68"/><path class="hw-arc-value" id="homeStorageArc" d="M14 68 A52 52 0 0 1 118 68"/></svg><div class="hw-arc-value-text" id="homeStorageText">-- / -- GB</div></div>
+ </div>
+</div>
  <div class="gt-metrics">
   <div class="gt-metric"><small>CPU · Core 0</small><b id="gtCpuFreq">—</b><em>فرکانس فعلی</em></div>
   <div class="gt-metric"><small>CPU · Max</small><b id="gtCpuMax">—</b><em>حداکثر مجاز گزارش‌شده</em></div>
@@ -1161,6 +1170,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   <div class="gt-metric"><small>TOUCH SAMPLING</small><b id="gtTouchRate">--</b><em>نرخ نمونه‌برداری لمس، در صورت گزارش کرنل</em></div>
   <div class="gt-metric"><small>ROOT ACCESS</small><b id="gtRootState">بررسی نشده</b><em>سطح دسترسی Shizuku</em></div>
  </div>
+  <button class="gt-switch" id="gtToggleBtn" onclick="toggleGameTurbo()" aria-pressed="false"><span id="gtToggleText">فعال‌سازی حالت عملکرد</span><span class="gt-switch-track"><i></i></span></button>
  <button class="gt-refresh" onclick="refreshGameTurbo()">↻ به‌روزرسانی وضعیت سخت‌افزار</button>
  <div class="gt-result" id="gtResult">برای فعال‌سازی، Shizuku باید اجرا و مجوز آن به برنامه داده شده باشد.</div>
  <p class="gt-note">این حالت در صورت پشتیبانی رام، Fixed Performance Mode اندروید را درخواست می‌کند. فرکانس CPU/GPU مستقیماً قفل نمی‌شود و محافظت حرارتی دستگاه همچنان فعال می‌ماند. پس از پایان بازی، حالت را خاموش کن.</p>
@@ -1196,16 +1206,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <button class="fpsopt" onclick="openIpadView()" aria-label="Open iPad View"><span>iPad View</span></button>
 <button class="fpsopt" onclick="openGameTurbo()" aria-label="Open Game Turbo"><span>Game Turbo</span></button>
 </div>
-<div class="hw-usage" id="homeHardwareOverview">
- <div class="hw-gauge-card">
-  <div class="hw-gauge-title"><span>RAM</span><b id="homeRamPct">--%</b></div>
-  <div class="hw-arc-wrap"><svg viewBox="0 0 132 78" role="img" aria-label="RAM usage"><path class="hw-arc-track" d="M14 68 A52 52 0 0 1 118 68"/><path class="hw-arc-value" id="homeRamArc" d="M14 68 A52 52 0 0 1 118 68"/></svg><div class="hw-arc-value-text" id="homeRamText">-- / -- GB</div></div>
- </div>
- <div class="hw-gauge-card">
-  <div class="hw-gauge-title"><span>STORAGE</span><b id="homeStoragePct">--%</b></div>
-  <div class="hw-arc-wrap"><svg viewBox="0 0 132 78" role="img" aria-label="Storage usage"><path class="hw-arc-track" d="M14 68 A52 52 0 0 1 118 68"/><path class="hw-arc-value" id="homeStorageArc" d="M14 68 A52 52 0 0 1 118 68"/></svg><div class="hw-arc-value-text" id="homeStorageText">-- / -- GB</div></div>
- </div>
-</div>
+
 <div class="orb-sec">
 
 <div id="dnsModeNotice" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:24px"><div style="background:#111827;border:1px solid #8b5cf6;border-radius:20px;padding:28px 42px;color:#fff;font-size:25px;font-weight:900;text-align:center;box-shadow:0 0 35px rgba(139,92,246,.4)">به زودی....</div></div>
@@ -2052,4 +2053,60 @@ body.theme-gaming .bg{
 .gtpage .gt-result{flex-shrink:0}
 .gtpage .gt-note{flex-shrink:0}
 @media(max-height:700px){#mainFrame>.hw-usage{min-height:69px!important;padding-top:5px!important;padding-bottom:2px!important}.hw-arc-wrap{height:49px}.hw-arc-wrap svg{height:62px}}
+</style>
+<style id="gameturbo-layout-repair-v4718">
+/* Keep RAM and storage inside Game Turbo and give every panel its own row. */
+.gtpage{
+  display:none;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  padding:calc(max(10px,env(safe-area-inset-top)) + 54px) 12px calc(22px + env(safe-area-inset-bottom))!important;
+}
+.gtpage.show{display:flex!important}
+.gtpage>*{flex:0 0 auto!important;min-height:initial!important;max-height:none!important}
+.gtpage>.gt-hero,.gtpage>.gt-panel,.gtpage>.hw-usage,.gtpage>.gt-metrics,
+.gtpage>.gt-switch,.gtpage>.gt-refresh,.gtpage>.gt-result,.gtpage>.gt-note{
+  width:100%!important;max-width:560px!important;margin-left:auto!important;margin-right:auto!important;
+}
+.gtpage .gt-hero{padding:14px 12px!important;margin-top:0!important}
+.gtpage .gt-panel{padding:10px 12px!important}
+.gtpage .hw-usage{
+  order:initial!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  min-height:92px!important;
+  padding:9px 8px 5px!important;
+  margin:0!important;
+  flex:0 0 auto!important;
+}
+.gtpage .hw-gauge-card{min-width:0!important}
+.gtpage .hw-arc-wrap{height:58px!important}
+.gtpage .hw-arc-wrap svg{height:68px!important}
+.gtpage .gt-metrics{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+  margin:0!important;
+}
+.gtpage .gt-metric{min-width:0!important;padding:10px 7px!important;overflow:hidden!important}
+.gtpage .gt-metric small{font-size:9px!important;line-height:1.5!important;overflow-wrap:anywhere!important}
+.gtpage .gt-metric b{font-size:13px!important;line-height:1.5!important;overflow-wrap:anywhere!important}
+.gtpage .gt-metric em{font-size:9px!important;line-height:1.5!important}
+.gtpage>.gt-switch{
+  order:20!important;
+  flex:0 0 auto!important;
+  min-height:54px!important;
+  margin:2px auto 0!important;
+}
+.gtpage>.gt-refresh{margin:0 auto!important;flex:0 0 auto!important}
+.gtpage>.gt-result,.gtpage>.gt-note{flex:0 0 auto!important}
+@media(max-width:360px){
+ .gtpage .gt-metric{padding:8px 5px!important}
+ .gtpage .gt-metric b{font-size:12px!important}
+}
 </style>
