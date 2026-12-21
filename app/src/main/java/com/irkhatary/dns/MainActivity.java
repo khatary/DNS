@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private boolean pageLoaded = false;
     private final ExecutorService scanner = Executors.newFixedThreadPool(8);
+    private final ExecutorService gameTurboExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService analyticsExecutor = Executors.newSingleThreadExecutor();
     private static final String ANALYTICS_URL = "https://ir-khatary-analytics.samibamry93.workers.dev/api/v1/heartbeat";
     private static final long ANALYTICS_INTERVAL_MS = 15L * 1000L;
@@ -486,6 +487,43 @@ public class MainActivity extends Activity {
             }});
             return "pending";
         }
+
+        @android.webkit.JavascriptInterface public String getGameTurboStatus() {
+            return ShizukuGameTurboBridge.getStatus(MainActivity.this).toString();
+        }
+        @android.webkit.JavascriptInterface public String setGameTurboEnabled(final boolean enabled) {
+            if (!shizukuStatus().equals("granted")) return "ابتدا Shizuku را اجرا و مجوز آن را بده.";
+            gameTurboExecutor.execute(new Runnable() { @Override public void run() {
+                try {
+                    final String message = ShizukuGameTurboBridge.setEnabled(MainActivity.this, enabled);
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        if (web != null) web.evaluateJavascript("window.onGameTurboResult(true," + org.json.JSONObject.quote(message) + ")", null);
+                    }});
+                } catch (final Throwable e) {
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        if (web != null) web.evaluateJavascript("window.onGameTurboResult(false," + org.json.JSONObject.quote(e.getMessage()==null?"اعمال حالت عملکرد ناموفق بود":e.getMessage()) + ")", null);
+                    }});
+                }
+            }});
+            return "pending";
+        }
+        @android.webkit.JavascriptInterface public String refreshGameTurbo() {
+            if (!shizukuStatus().equals("granted")) return "Shizuku فعال نیست یا مجوز ندارد.";
+            gameTurboExecutor.execute(new Runnable() { @Override public void run() {
+                try {
+                    final String metrics = ShizukuGameTurboBridge.getMetrics(MainActivity.this).toString();
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        if (web != null) web.evaluateJavascript("window.onGameTurboMetrics(" + metrics + ")", null);
+                    }});
+                } catch (final Throwable e) {
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        if (web != null) web.evaluateJavascript("window.onGameTurboResult(false," + org.json.JSONObject.quote(e.getMessage()==null?"خواندن وضعیت سخت‌افزار ناموفق بود":e.getMessage()) + ")", null);
+                    }});
+                }
+            }});
+            return "pending";
+        }
+
         @android.webkit.JavascriptInterface public String getVpnState() {
             boolean active = DnsVpnService.tunnelActive;
             long elapsed = active ? Math.max(0L, System.currentTimeMillis() - DnsVpnService.tunnelStartedAt) : 0L;
