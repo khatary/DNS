@@ -72,6 +72,9 @@ public final class ShizukuGameTurboBridge {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (isRoot()) {
             if (enabled) {
+                if (prefs.getBoolean("active", false) && "root-governor".equals(prefs.getString("mode", ""))) {
+                    return "پروفایل Root از قبل فعال است.";
+                }
                 String saved = run(
                     "for p in /sys/devices/system/cpu/cpufreq/policy*; do " +
                     "[ -d \"$p\" ] || continue; g=$(cat \"$p/scaling_governor\" 2>/dev/null); a=$(cat \"$p/scaling_available_governors\" 2>/dev/null); " +
@@ -129,10 +132,9 @@ public final class ShizukuGameTurboBridge {
             "touch=''; for f in /sys/class/input/input*/device/report_rate /sys/class/input/input*/device/poll_rate /sys/devices/virtual/input/input*/report_rate; do " +
             "[ -r \"$f\" ] && touch=$(cat \"$f\" 2>/dev/null) && [ -n \"$touch\" ] && break; done; " +
             "soc=$(getprop ro.soc.model 2>/dev/null); [ -n \"$soc\" ] || soc=$(getprop ro.board.platform 2>/dev/null); " +
-            "fps=''; layers=$(dumpsys SurfaceFlinger --list 2>/dev/null | grep -E 'com.tencent.ig|com.pubg.krmobile|com.pubg.imobile' | head -n 8); " +
-            "while IFS= read -r layer; do [ -n \"$layer\" ] || continue; data=$(dumpsys SurfaceFlinger --latency \"$layer\" 2>/dev/null); " +
-            "fps=$(printf '%s\\n' \"$data\" | awk 'NR>1 && $2 ~ /^[0-9]+$/ && $2>0 {if(n==0) first=$2; last=$2; n++} END {if(n>1 && last>first) printf \"%.1f\", (n-1)*1000000000/(last-first)}'); " +
-            "[ -n \"$fps\" ] && break; done <<EOF\\n$layers\\nEOF\\n" +
+            "fps=''; layer=$(dumpsys SurfaceFlinger --list 2>/dev/null | grep -E 'com.tencent.ig|com.pubg.krmobile|com.pubg.imobile' | head -n 1); " +
+            "if [ -n \"$layer\" ]; then data=$(dumpsys SurfaceFlinger --latency \"$layer\" 2>/dev/null); " +
+            "fps=$(printf '%s\\n' \"$data\" | awk 'NR>1 && $2 ~ /^[0-9]+$/ && $2>0 {if(n==0) first=$2; last=$2; n++} END {if(n>1 && last>first) printf \"%.1f\", (n-1)*1000000000/(last-first)}'); fi; " +
             "printf 'CPU_CUR=%s\\nCPU_MAX=%s\\nGPU_CUR=%s\\nTHERMAL=%s\\nTOUCH=%s\\nFPS=%s\\nSOC=%s\\n' \"$cpu\" \"$cpumax\" \"$gpu\" \"$thermal\" \"$touch\" \"$fps\" \"$soc\"";
         String raw = run(command);
         String cpuCur="", cpuMax="";
