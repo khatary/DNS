@@ -1217,11 +1217,21 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 </div>
 <div class="home-note" data-fa="بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile" data-en="Gaming DNS optimizer for PUBG Mobile" data-ar="محسّن DNS للألعاب لتحسين تجربة PUBG Mobile">بهینه‌ساز DNS گیمینگ برای تجربه بهتر PUBG Mobile</div>
 </div>
+<div class="gt-warning-overlay" id="gtHeatWarning" aria-hidden="true">
+ <div class="gt-warning-card" role="alertdialog" aria-modal="true" aria-labelledby="gtHeatWarningTitle">
+  <button class="gt-warning-close" type="button" onclick="closeGameTurboWarning()" aria-label="بستن">×</button>
+  <div class="gt-warning-icon">⚠️</div>
+  <h2 id="gtHeatWarningTitle">هشدار افزایش دمای گوشی</h2>
+  <p>فعال‌سازی بخش Game Turbo ممکن است باعث افزایش مصرف انرژی و دمای گوشی شود. هنگام بالا رفتن بیش از حد دما، استفاده را متوقف کن و اجازه بده گوشی خنک شود.</p>
+ </div>
+</div>
 <script>
 
 
 function gameTurboNative(name,args){try{if(window.AndroidApp&&typeof AndroidApp[name]==='function')return AndroidApp[name].apply(AndroidApp,args||[])}catch(e){}return undefined}
-function openGameTurbo(){$('gameTurboPage').classList.add('show');refreshGameTurbo();if(window.gtPollTimer)clearInterval(window.gtPollTimer);window.gtPollTimer=setInterval(refreshGameTurbo,2500);if(gameTurboNative('shizukuStatus')!=='granted'){gameTurboNative('requestShizuku');$('gtResult').innerText='Shizuku را Start کن و مجوز IR_Khatary DNS را تأیید کن.'}}
+function showGameTurboWarning(){var el=$('gtHeatWarning');if(el){el.classList.add('show');el.setAttribute('aria-hidden','false')}}
+function closeGameTurboWarning(){var el=$('gtHeatWarning');if(el){el.classList.remove('show');el.setAttribute('aria-hidden','true')}}
+function openGameTurbo(){$('gameTurboPage').classList.add('show');showGameTurboWarning();refreshGameTurbo();if(window.gtPollTimer)clearInterval(window.gtPollTimer);window.gtPollTimer=setInterval(refreshGameTurbo,2500);if(gameTurboNative('shizukuStatus')!=='granted'){gameTurboNative('requestShizuku');$('gtResult').innerText='Shizuku را Start کن و مجوز IR_Khatary DNS را تأیید کن.'}}
 function closeGameTurbo(){$('gameTurboPage').classList.remove('show');if(window.gtPollTimer){clearInterval(window.gtPollTimer);window.gtPollTimer=null}}
 function refreshGameTurbo(){
  var shz=gameTurboNative('shizukuStatus'),granted=shz==='granted';
@@ -2109,4 +2119,14 @@ body.theme-gaming .bg{
  .gtpage .gt-metric{padding:8px 5px!important}
  .gtpage .gt-metric b{font-size:12px!important}
 }
+</style>
+
+<style id="gt-heat-warning-style">
+.gt-warning-overlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(2,5,18,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gt-warning-overlay.show{display:flex}
+.gt-warning-card{position:relative;width:min(100%,390px);padding:30px 22px 24px;border:1px solid rgba(255,173,66,.72);border-radius:22px;text-align:center;background:linear-gradient(150deg,#25203a,#10172d 68%,#101126);box-shadow:0 18px 55px #000b,0 0 28px rgba(255,153,46,.18);color:#fff}
+.gt-warning-close{position:absolute;top:9px;right:11px;width:36px;height:36px;border:1px solid #ffffff30;border-radius:11px;background:#ffffff12;color:#fff;font-size:27px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.gt-warning-icon{font-size:38px;margin:3px 0 12px}
+.gt-warning-card h2{margin:0 28px 12px;color:#ffd18b;font-size:17px;font-weight:900}
+.gt-warning-card p{margin:0;color:#e0e6f5;font-size:13px;line-height:2;text-align:center}
 </style>
