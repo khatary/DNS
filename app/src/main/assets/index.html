@@ -1151,6 +1151,15 @@ button{font-family:inherit;color:inherit;cursor:pointer}
   <div class="gt-metric"><small>CPU · Max</small><b id="gtCpuMax">—</b><em>حداکثر مجاز گزارش‌شده</em></div>
   <div class="gt-metric"><small>GPU · Adreno</small><b id="gtGpuFreq">—</b><em>فرکانس فعلی، در صورت دسترسی</em></div>
   <div class="gt-metric"><small>Thermal Status</small><b id="gtThermal">—</b><em>وضعیت سرویس حرارتی اندروید</em></div>
+ 
+  <div class="gt-metric"><small>PROCESSOR / SoC</small><b id="gtSoc">در حال بررسی</b><em>مدل تراشه</em></div>
+  <div class="gt-metric"><small>CPU TEMPERATURE</small><b id="gtCpuTemp">--</b><em>دمای حسگر CPU</em></div>
+  <div class="gt-metric"><small>GPU TEMPERATURE</small><b id="gtGpuTemp">--</b><em>دمای حسگر GPU</em></div>
+  <div class="gt-metric"><small>BATTERY TEMPERATURE</small><b id="gtBatteryTemp">--</b><em>دمای باتری</em></div>
+  <div class="gt-metric"><small>GAME FPS</small><b id="gtFps">--</b><em>فقط هنگام اجرای بازی و در صورت دسترسی</em></div>
+  <div class="gt-metric"><small>DISPLAY REFRESH</small><b id="gtRefreshRate">--</b><em>نرخ نوسازی نمایشگر</em></div>
+  <div class="gt-metric"><small>TOUCH SAMPLING</small><b id="gtTouchRate">--</b><em>نرخ نمونه‌برداری لمس، در صورت گزارش کرنل</em></div>
+  <div class="gt-metric"><small>ROOT ACCESS</small><b id="gtRootState">بررسی نشده</b><em>سطح دسترسی Shizuku</em></div>
  </div>
  <button class="gt-refresh" onclick="refreshGameTurbo()">↻ به‌روزرسانی وضعیت سخت‌افزار</button>
  <div class="gt-result" id="gtResult">برای فعال‌سازی، Shizuku باید اجرا و مجوز آن به برنامه داده شده باشد.</div>
@@ -1187,6 +1196,16 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 <button class="fpsopt" onclick="openIpadView()" aria-label="Open iPad View"><span>iPad View</span></button>
 <button class="fpsopt" onclick="openGameTurbo()" aria-label="Open Game Turbo"><span>Game Turbo</span></button>
 </div>
+<div class="hw-usage" id="homeHardwareOverview">
+ <div class="hw-gauge-card">
+  <div class="hw-gauge-title"><span>RAM</span><b id="homeRamPct">--%</b></div>
+  <div class="hw-arc-wrap"><svg viewBox="0 0 132 78" role="img" aria-label="RAM usage"><path class="hw-arc-track" d="M14 68 A52 52 0 0 1 118 68"/><path class="hw-arc-value" id="homeRamArc" d="M14 68 A52 52 0 0 1 118 68"/></svg><div class="hw-arc-value-text" id="homeRamText">-- / -- GB</div></div>
+ </div>
+ <div class="hw-gauge-card">
+  <div class="hw-gauge-title"><span>STORAGE</span><b id="homeStoragePct">--%</b></div>
+  <div class="hw-arc-wrap"><svg viewBox="0 0 132 78" role="img" aria-label="Storage usage"><path class="hw-arc-track" d="M14 68 A52 52 0 0 1 118 68"/><path class="hw-arc-value" id="homeStorageArc" d="M14 68 A52 52 0 0 1 118 68"/></svg><div class="hw-arc-value-text" id="homeStorageText">-- / -- GB</div></div>
+ </div>
+</div>
 <div class="orb-sec">
 
 <div id="dnsModeNotice" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:24px"><div style="background:#111827;border:1px solid #8b5cf6;border-radius:20px;padding:28px 42px;color:#fff;font-size:25px;font-weight:900;text-align:center;box-shadow:0 0 35px rgba(139,92,246,.4)">به زودی....</div></div>
@@ -1201,8 +1220,8 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 
 
 function gameTurboNative(name,args){try{if(window.AndroidApp&&typeof AndroidApp[name]==='function')return AndroidApp[name].apply(AndroidApp,args||[])}catch(e){}return undefined}
-function openGameTurbo(){$('gameTurboPage').classList.add('show');refreshGameTurbo();if(gameTurboNative('shizukuStatus')!=='granted'){gameTurboNative('requestShizuku');$('gtResult').innerText='Shizuku را Start کن و مجوز IR_Khatary DNS را تأیید کن.'}}
-function closeGameTurbo(){$('gameTurboPage').classList.remove('show')}
+function openGameTurbo(){$('gameTurboPage').classList.add('show');refreshGameTurbo();if(window.gtPollTimer)clearInterval(window.gtPollTimer);window.gtPollTimer=setInterval(refreshGameTurbo,2500);if(gameTurboNative('shizukuStatus')!=='granted'){gameTurboNative('requestShizuku');$('gtResult').innerText='Shizuku را Start کن و مجوز IR_Khatary DNS را تأیید کن.'}}
+function closeGameTurbo(){$('gameTurboPage').classList.remove('show');if(window.gtPollTimer){clearInterval(window.gtPollTimer);window.gtPollTimer=null}}
 function refreshGameTurbo(){
  var shz=gameTurboNative('shizukuStatus'),granted=shz==='granted';
  $('gtShizukuState').innerText=granted?'متصل':'قطع / بدون مجوز';
@@ -1222,12 +1241,37 @@ window.onGameTurboResult=function(ok,msg){$('gtResult').style.color=ok?'#2effa7'
 window.onGameTurboMetrics=function(raw){
  try{var m=typeof raw==='string'?JSON.parse(raw):raw;
  function freq(v){var n=Number(v);if(!isFinite(n)||n<=0)return 'در دسترس نیست';if(n>100000000)return (n/1000000).toFixed(0)+' MHz';if(n>100000)return (n/1000).toFixed(0)+' MHz';return n+' MHz'}
+ function temp(v){var n=Number(v);return isFinite(n)&&n>0?n.toFixed(1)+' °C':'نامشخص'}
  $('gtCpuFreq').innerText=freq(m.cpuCurrent);$('gtCpuMax').innerText=freq(m.cpuMax);$('gtGpuFreq').innerText=freq(m.gpuCurrent);
- $('gtThermal').innerText=m.thermal&&m.thermal.length?String(m.thermal).slice(0,42):'اطلاعات در دسترس نیست';
+ $('gtThermal').innerText=m.thermal&&m.thermal.length?String(m.thermal).slice(0,48):'اطلاعات در دسترس نیست';
+ $('gtSoc').innerText=m.socModel||'در دسترس نیست';
+ $('gtCpuTemp').innerText=temp(m.cpuTemp);$('gtGpuTemp').innerText=temp(m.gpuTemp);
+ $('gtFps').innerText=Number(m.fps)>0?Number(m.fps).toFixed(1)+' FPS':'هنوز قابل خواندن نیست';
+ $('gtTouchRate').innerText=Number(m.touchRate)>0?Number(m.touchRate).toFixed(0)+' Hz':'نامشخص';
+ $('gtRootState').innerText=m.root?'ROOT':'ADB / SHELL';
+ $('gtRootState').style.color=m.root?'#2effa7':'#ffd166';
  if(m.fixedState&&m.fixedState.length)$('gtModeState').title=m.fixedState;
+ if(window.gtHomeMetrics&&window.gtHomeMetrics.batteryTemp!=null)$('gtBatteryTemp').innerText=(Number(window.gtHomeMetrics.batteryTemp)/10).toFixed(1)+' °C';
+ if(m.displayRefresh>0)$('gtRefreshRate').innerText=Number(m.displayRefresh).toFixed(1)+' Hz';
  }catch(e){$('gtResult').innerText='خواندن اطلاعات سخت‌افزار کامل نشد.'}
 }
 
+function homeHardwareNative(name){try{if(window.AndroidApp&&typeof AndroidApp[name]==='function')return AndroidApp[name]()}catch(e){}return '';}
+function formatGB(bytes){var n=Number(bytes);if(!isFinite(n)||n<0)return '--';return (n/1073741824).toFixed(1)+' GB'}
+function setHomeArc(id,pct){var el=$(id);if(!el)return;var p=Math.max(0,Math.min(100,Number(pct)||0));el.style.strokeDashoffset=String(163.4*(1-p/100))}
+window.onHomeHardwareMetrics=function(raw){
+ try{var m=typeof raw==='string'?JSON.parse(raw):raw;
+ var rt=Number(m.ramTotal)||0,ra=Number(m.ramAvailable)||0,ru=Math.max(0,rt-ra),rp=rt?ru/rt*100:0;
+ var st=Number(m.storageTotal)||0,sa=Number(m.storageAvailable)||0,su=Math.max(0,st-sa),sp=st?su/st*100:0;
+ $('homeRamPct').innerText=rt?Math.round(rp)+'%':'--%';$('homeRamText').innerText=formatGB(ru)+' / '+formatGB(rt);setHomeArc('homeRamArc',rp);
+ $('homeStoragePct').innerText=st?Math.round(sp)+'%':'--%';$('homeStorageText').innerText=formatGB(su)+' / '+formatGB(st);setHomeArc('homeStorageArc',sp);
+ window.gtHomeMetrics=m;
+ if($('gtRefreshRate')&&m.refreshRate)$('gtRefreshRate').innerText=Number(m.refreshRate).toFixed(1)+' Hz';
+ if($('gtBatteryTemp')&&m.batteryTemp!=null&&Number(m.batteryTemp)>0)$('gtBatteryTemp').innerText=(Number(m.batteryTemp)/10).toFixed(1)+' °C';
+ if($('gtSoc')&&m.socModel)$('gtSoc').innerText=String(m.socModel);
+ }catch(e){}
+}
+function refreshHomeHardware(){var raw=homeHardwareNative('getHomeHardwareMetrics');if(raw)window.onHomeHardwareMetrics(raw)}
 function ipadNative(name,args){try{if(window.AndroidApp&&typeof AndroidApp[name]==='function')return AndroidApp[name].apply(AndroidApp,args||[])}catch(e){}return undefined}
 function openIpadView(){$('ipadPage').classList.add('show');ipadRefresh();requestIpadPermissions()}
 function closeIpadView(){$('ipadPage').classList.remove('show')}
@@ -1666,6 +1710,8 @@ $('srvList').addEventListener('click',function(e){var r=e.target.closest('.row')
 try{loadPrefs()}catch(e){}
 try{updatePicker()}catch(e){}
 try{updateHud()}catch(e){}
+try{refreshHomeHardware()}catch(e){}
+try{setInterval(refreshHomeHardware,3000)}catch(e){}
 try{setLanguage(lang)}catch(e){}
 try{setTheme(theme)}catch(e){}
 try{var did=(window.AndroidApp&&AndroidApp.getInstallId)?AndroidApp.getInstallId():null;var el=$('deviceInstallId');if(el)el.innerText=did||'Unavailable'}catch(e){try{var el2=$('deviceInstallId');if(el2)el2.innerText='Unavailable'}catch(e2){}}
@@ -1987,4 +2033,23 @@ body.theme-gaming .bg{
 #orb.orb.connecting{
   background-image:radial-gradient(ellipse at 48% 42%,#24445a 0%,#172e49 38%,#0d203b 68%,#08152b 100%)!important;
 }
+</style>
+<style id="hardware-monitor-dashboard-v1">
+#mainFrame>.hw-usage{order:4!important;flex:0 0 auto!important;width:100%!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:1px 0 3px!important;padding:7px 8px 4px!important;border:1px solid #263d78!important;border-radius:15px!important;background:linear-gradient(110deg,rgba(8,19,49,.96),rgba(17,18,55,.94))!important;box-shadow:0 5px 16px #0008,inset 0 1px 0 #ffffff12!important;min-height:77px!important}
+.hw-gauge-card{min-width:0;position:relative;padding:0 5px;text-align:center}
+.hw-gauge-title{display:flex;justify-content:space-between;align-items:center;color:#91a9df;font-size:9px;font-weight:900;letter-spacing:1px;padding:0 5px;direction:ltr}
+.hw-gauge-title b{font-size:10px;color:#36f2db;font-variant-numeric:tabular-nums}
+.hw-arc-wrap{height:56px;position:relative;overflow:hidden;margin-top:1px}
+.hw-arc-wrap svg{width:100%;height:68px;display:block;overflow:visible}
+.hw-arc-track,.hw-arc-value{fill:none;stroke-width:9;stroke-linecap:round}
+.hw-arc-track{stroke:#24325d}
+.hw-arc-value{stroke:#00e5c4;stroke-dasharray:163.4;stroke-dashoffset:163.4;filter:drop-shadow(0 0 4px #00e5c4);transition:stroke-dashoffset .6s ease}
+.hw-gauge-card:nth-child(2) .hw-arc-value{stroke:#a879ff;filter:drop-shadow(0 0 4px #a879ff)}
+.hw-arc-value-text{position:absolute;left:0;right:0;bottom:0;color:#f1f7ff;font-size:10px;font-weight:900;direction:ltr;text-align:center;text-shadow:0 1px 5px #000}
+.gtpage{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;padding-bottom:24px!important}
+.gtpage .gt-metric b{font-size:13px}
+.gtpage .gt-metric small{letter-spacing:.4px}
+.gtpage .gt-result{flex-shrink:0}
+.gtpage .gt-note{flex-shrink:0}
+@media(max-height:700px){#mainFrame>.hw-usage{min-height:69px!important;padding-top:5px!important;padding-bottom:2px!important}.hw-arc-wrap{height:49px}.hw-arc-wrap svg{height:62px}}
 </style>
