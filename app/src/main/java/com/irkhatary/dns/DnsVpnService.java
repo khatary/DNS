@@ -94,7 +94,7 @@ public class DnsVpnService extends VpnService {
                     (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0) | PendingIntent.FLAG_UPDATE_CURRENT);
             nb.setContentTitle("IR_Khatary DNS")
               .setContentText("بهینه ساز DNS گیمینگ فعال شد")
-              .setSmallIcon(com.irkhatary.dns.R.drawable.ic_dns_connected)
+              .setSmallIcon(com.irkhatary.dns.R.drawable.irk_icon)
                 .setColor(0xFF00C853)
               .setContentIntent(pi)
               .addAction(android.R.drawable.ic_media_pause, "قطع اتصال", stopPi)
