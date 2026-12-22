@@ -37,3 +37,19 @@ android {
         }
     }
 }
+// Bundle the repository-root PUBG artwork as both a WebView asset and a drawable.
+def pubgAssetDir = layout.buildDirectory.dir('generated/pubgAssets')
+def pubgResDir = layout.buildDirectory.dir('generated/pubgRes')
+tasks.register('preparePubgArtwork', Copy) {
+    from(rootProject.file('pubg.png'))
+    into(pubgAssetDir)
+}
+tasks.register('preparePubgDrawable', Copy) {
+    from(rootProject.file('pubg.png'))
+    into(pubgResDir.map { it.dir('drawable-nodpi') })
+}
+android.sourceSets.main.assets.srcDir(pubgAssetDir)
+android.sourceSets.main.res.srcDir(pubgResDir)
+tasks.named('preBuild').configure {
+    dependsOn('preparePubgArtwork', 'preparePubgDrawable')
+}
