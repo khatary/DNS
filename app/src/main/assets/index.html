@@ -1246,7 +1246,7 @@ function syncGameTurboLanguage(){
 function gameTurboNative(name,args){try{if(window.AndroidApp&&typeof AndroidApp[name]==='function')return AndroidApp[name].apply(AndroidApp,args||[])}catch(e){}return undefined}
 function showGameTurboWarning(){var el=$('gtHeatWarning');if(el){el.classList.add('show');el.setAttribute('aria-hidden','false')}syncGameTurboLanguage()}
 function closeGameTurboWarning(){var el=$('gtHeatWarning');if(el){el.classList.remove('show');el.setAttribute('aria-hidden','true')}}
-function openGameTurbo(){$('gameTurboPage').classList.add('show');syncGameTurboLanguage();showGameTurboWarning();refreshGameTurbo();if(window.gtPollTimer)clearInterval(window.gtPollTimer);window.gtPollTimer=setInterval(refreshGameTurbo,2500);if(gameTurboNative('shizukuStatus')!=='granted'){gameTurboNative('requestShizuku');$('gtResult').innerText='Shizuku را Start کن و مجوز IR_Khatary DNS را تأیید کن.'}}
+function openGameTurbo(){$('gameTurboPage').classList.add('show');syncGameTurboLanguage();showGameTurboWarning();refreshGameTurbo();if(window.gtPollTimer)clearInterval(window.gtPollTimer);window.gtPollTimer=setInterval(refreshGameTurbo,2500);if(gameTurboNative('shizukuStatus')!=='granted'){gameTurboNative('requestShizuku');$('gtResult').innerText=lang==='en'?'Start Shizuku and approve IR_Khatary DNS.':'Shizuku را Start کن و مجوز IR_Khatary DNS را تأیید کن.'}}
 function closeGameTurbo(){$('gameTurboPage').classList.remove('show');if(window.gtPollTimer){clearInterval(window.gtPollTimer);window.gtPollTimer=null}}
 function refreshGameTurbo(){
  var shz=gameTurboNative('shizukuStatus'),granted=shz==='granted',en=lang==='en';
@@ -1258,10 +1258,10 @@ function refreshGameTurbo(){
 }
 function toggleGameTurbo(){
  var raw=gameTurboNative('getGameTurboStatus'),active=false;try{active=!!JSON.parse(raw||'{}').active}catch(e){}
- if(gameTurboNative('shizukuStatus')!=='granted'){$('gtResult').innerText='ابتدا Shizuku را Start کن و مجوز برنامه را بده.';gameTurboNative('requestShizuku');return}
+ if(gameTurboNative('shizukuStatus')!=='granted'){$('gtResult').innerText=lang==='en'?'Start Shizuku and grant this app permission first.':'ابتدا Shizuku را Start کن و مجوز برنامه را بده.';gameTurboNative('requestShizuku');return}
  var r=gameTurboNative('setGameTurboEnabled',[!active]);
- if(r!=='pending')$('gtResult').innerText=typeof r==='string'?r:'درخواست اجرا نشد';
- else $('gtResult').innerText=active?'در حال خاموش کردن حالت عملکرد…':'در حال درخواست Fixed Performance Mode…';
+ if(r!=='pending')$('gtResult').innerText=typeof r==='string'?r:(lang==='en'?'Request failed':'درخواست اجرا نشد');
+ else $('gtResult').innerText=active?(lang==='en'?'Disabling performance mode…':'در حال خاموش کردن حالت عملکرد…'):(lang==='en'?'Requesting Fixed Performance Mode…':'در حال درخواست Fixed Performance Mode…');
 }
 window.onGameTurboResult=function(ok,msg){$('gtResult').style.color=ok?'#2effa7':'#ff7587';$('gtResult').innerText=msg||'';refreshGameTurbo()}
 window.onGameTurboMetrics=function(raw){
@@ -2152,9 +2152,9 @@ body.theme-gaming .bg{
 #startupSplash .startup-app-icon{width:112px;height:112px;object-fit:contain;border-radius:25px;filter:drop-shadow(0 0 22px #168cff99);animation:appIconAppear .32s ease-out both}
 @keyframes appIconAppear{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
 .settings{display:flex!important;flex-direction:column!important;gap:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:18px 16px calc(28px + env(safe-area-inset-bottom))!important}
-.settings>h3{order:0!important;margin:10px 0 18px!important;padding:0 42px 12px 0!important;border-bottom:1px solid #ffffff20!important}
-.settings>.settingrow{order:10!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;width:100%!important;min-height:64px!important;margin:0!important;padding:12px 2px!important;border-bottom:1px solid #ffffff16!important;box-sizing:border-box!important}
-.settings>.lang{order:11!important;display:flex!important;gap:9px!important;width:100%!important;margin:8px 0 14px!important}
+.settings>h3{order:initial!important;margin:10px 0 18px!important;padding:0 42px 12px 0!important;border-bottom:1px solid #ffffff20!important}
+.settings>.settingrow{order:initial!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important;width:100%!important;min-height:64px!important;margin:0!important;padding:12px 2px!important;border-bottom:1px solid #ffffff16!important;box-sizing:border-box!important}
+.settings>.lang{order:initial!important;display:flex!important;gap:9px!important;width:100%!important;margin:8px 0 14px!important}
 .settings>.lang button{flex:1 1 0!important;min-height:42px!important}
 .settings>.close{position:sticky!important;top:0!important;align-self:flex-end!important;z-index:5!important;margin-bottom:-40px!important}
 .settings .settingrow>div{min-width:0!important;flex:1 1 auto!important}
