@@ -53,3 +53,20 @@ android.sourceSets.main.res.srcDir(pubgResDir)
 tasks.named('preBuild').configure {
     dependsOn('preparePubgArtwork', 'preparePubgDrawable')
 }
+
+// Bundle u.png for the notification artwork and status-bar icon.
+def notificationAssetDir = layout.buildDirectory.dir('generated/notificationAssets')
+def notificationResDir = layout.buildDirectory.dir('generated/notificationRes')
+tasks.register('prepareNotificationArtwork', Copy) {
+    from(rootProject.file('u.png'))
+    into(notificationAssetDir)
+}
+tasks.register('prepareNotificationDrawable', Copy) {
+    from(rootProject.file('u.png'))
+    into(notificationResDir.map { it.dir('drawable-nodpi') })
+}
+android.sourceSets.main.assets.srcDir(notificationAssetDir)
+android.sourceSets.main.res.srcDir(notificationResDir)
+tasks.named('preBuild').configure {
+    dependsOn('prepareNotificationArtwork', 'prepareNotificationDrawable')
+}
