@@ -95,7 +95,7 @@ public class DnsVpnService extends VpnService {
             nb.setContentTitle("IR_Khatary DNS")
               .setContentText("بهینه ساز DNS گیمینگ فعال شد")
               .setSmallIcon(com.irkhatary.dns.R.drawable.u)
-                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(getResources(), com.irkhatary.dns.R.drawable.u))
+                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(getResources(), com.irkhatary.dns.R.drawable.pubg))
                 .setColor(0xFF00C853)
               .setContentIntent(pi)
               .addAction(android.R.drawable.ic_media_pause, "قطع اتصال", stopPi)
