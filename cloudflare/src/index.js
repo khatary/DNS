@@ -86,10 +86,31 @@ export default {
     return json({ok:true,blocked:!!control?.blocked,block_reason:control?.reason||"",vip:vip||null,update:update||null});
    } catch { return json({ok:false,error:"database_write_failed"},500); }
   }
-  if (path.startsWith("/admin/")) {
+
+  if (request.method === "POST" && path === "/api/v1/support/tickets") {
+   if(!env.DB) return json({ok:false,error:"database_binding_missing"},503);
+   const b=await parseBody(request)||{}, id=String(b.install_id||"").trim(), subject=String(b.subject||"").trim().slice(0,120), message=String(b.message||"").trim().slice(0,4000);
+   if(!/^(IRK-[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(id)||!subject||!message) return json({ok:false,error:"invalid_ticket_fields"},400);
+   const ticket=crypto.randomUUID(), now=iso();
+   try { await env.DB.prepare("INSERT INTO support_tickets (id,install_id,subject,status,created_at,updated_at) VALUES (?,?,?,'open',?,?)").bind(ticket,id,subject,now,now).run(); await env.DB.prepare("INSERT INTO support_messages (id,ticket_id,sender_type,message,created_at) VALUES (?,?,'user',?,?)").bind(crypto.randomUUID(),ticket,message,now).run(); return json({ok:true,ticket_id:ticket}); } catch { return json({ok:false,error:"ticket_create_failed"},500); }
+  }
+  if (request.method === "GET" && path === "/api/v1/support/tickets") {
+   if(!env.DB) return json({ok:false,error:"database_binding_missing"},503);
+   const id=String(url.searchParams.get("install_id")||"").trim(); if(!/^(IRK-[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(id)) return json({ok:false,error:"invalid_install_id"},400);
+   try { const rows=await env.DB.prepare("SELECT id,subject,status,created_at,updated_at FROM support_tickets WHERE install_id=? ORDER BY updated_at DESC LIMIT 50").bind(id).all(); const tickets=[]; for(const t of (rows.results||[])){const msgs=await env.DB.prepare("SELECT sender_type,message,created_at FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC").bind(t.id).all();tickets.push({...t,messages:msgs.results||[]});} return json({ok:true,tickets}); } catch { return json({ok:false,error:"ticket_read_failed"},500); }
+  }
+  const publicReply=path.match(/^\\/api\\/v1\\/support\\/tickets\\/([0-9a-f-]+)\\/messages$/i);
+  if(publicReply && request.method==="POST") { const b=await parseBody(request)||{}, id=String(b.install_id||"").trim(), message=String(b.message||"").trim().slice(0,4000); if(!id||!message)return json({ok:false,error:"invalid_message"},400); const ticket=await env.DB.prepare("SELECT id FROM support_tickets WHERE id=? AND install_id=? AND status<>'closed'").bind(publicReply[1],id).first(); if(!ticket)return json({ok:false,error:"ticket_not_found"},404); const now=iso(); await env.DB.prepare("INSERT INTO support_messages (id,ticket_id,sender_type,message,created_at) VALUES (?,?,'user',?,?)").bind(crypto.randomUUID(),ticket.id,message,now).run(); await env.DB.prepare("UPDATE support_tickets SET status='open',updated_at=? WHERE id=?").bind(now,ticket.id).run(); return json({ok:true}); }
+\n  if (path.startsWith("/admin/")) {
    if (!await admin(request,env)) return json({ok:false,error:"unauthorized"},401);
    if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
-    if (request.method==="GET" && path==="/admin/site-stats") {
+
+    if(request.method==="GET" && path==="/admin/support/tickets"){const state=String(url.searchParams.get("status")||"all");const rows=state==="all"?await env.DB.prepare("SELECT t.id,t.install_id,t.subject,t.status,t.created_at,t.updated_at,(SELECT message FROM support_messages WHERE ticket_id=t.id ORDER BY created_at DESC LIMIT 1) last_message FROM support_tickets t ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'answered' THEN 1 ELSE 2 END,t.updated_at DESC LIMIT 200").all():await env.DB.prepare("SELECT t.id,t.install_id,t.subject,t.status,t.created_at,t.updated_at,(SELECT message FROM support_messages WHERE ticket_id=t.id ORDER BY created_at DESC LIMIT 1) last_message FROM support_tickets t WHERE t.status=? ORDER BY t.updated_at DESC LIMIT 200").bind(state).all();return json({ok:true,tickets:rows.results||[]});}
+    const adminTicket=path.match(/^\\/admin\\/support\\/tickets\\/([0-9a-f-]+)$/i);
+    if(adminTicket&&request.method==="GET"){const t=await env.DB.prepare("SELECT * FROM support_tickets WHERE id=?").bind(adminTicket[1]).first();if(!t)return json({ok:false,error:"ticket_not_found"},404);const msgs=await env.DB.prepare("SELECT sender_type,message,created_at FROM support_messages WHERE ticket_id=? ORDER BY created_at ASC").bind(t.id).all();return json({ok:true,ticket:t,messages:msgs.results||[]});}
+    if(adminTicket&&request.method==="POST"){const b=await parseBody(request)||{},message=String(b.message||"").trim().slice(0,4000);if(!message)return json({ok:false,error:"empty_reply"},400);const now=iso();await env.DB.prepare("INSERT INTO support_messages (id,ticket_id,sender_type,message,created_at) VALUES (?,?,'admin',?,?)").bind(crypto.randomUUID(),adminTicket[1],message,now).run();await env.DB.prepare("UPDATE support_tickets SET status='answered',updated_at=? WHERE id=?").bind(now,adminTicket[1]).run();return json({ok:true});}
+    const closeTicket=path.match(/^\\/admin\\/support\\/tickets\\/([0-9a-f-]+)\\/close$/i);if(closeTicket&&request.method==="POST"){await env.DB.prepare("UPDATE support_tickets SET status='closed',updated_at=? WHERE id=?").bind(iso(),closeTicket[1]).run();return json({ok:true});}
+\n    if (request.method==="GET" && path==="/admin/site-stats") {
      const [totals,daily,pages]=await Promise.all([
       env.DB.prepare("SELECT COALESCE(SUM(views),0) total_views,COALESCE(SUM(unique_visitors),0) unique_visitors,COALESCE(SUM(CASE WHEN view_date=date('now') THEN views ELSE 0 END),0) views_today,COALESCE(SUM(CASE WHEN view_date>=date('now','-7 day') THEN views ELSE 0 END),0) views_7d,COALESCE(SUM(CASE WHEN view_date>=date('now','-30 day') THEN views ELSE 0 END),0) views_30d FROM site_page_views").first(),
       env.DB.prepare("SELECT view_date, SUM(views) views FROM site_page_views WHERE view_date>=date('now','-6 day') GROUP BY view_date ORDER BY view_date DESC").all(),
