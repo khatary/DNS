@@ -177,7 +177,7 @@ public class ManagerActivity extends FragmentActivity {
  private void addNavigation(){
   HorizontalScrollView navScroll=new HorizontalScrollView(this);navScroll.setHorizontalScrollBarEnabled(false);
   LinearLayout nav=row();nav.setPadding(dp(2),dp(5),dp(2),dp(5));
-  String[][] items={{tr("آمار","Stats"),"▦"},{tr("تبلیغات","Ads"),"▣"},{tr("کاربران","Users"),"♙"},{"VIP","★"},{tr("آپدیت","Updates"),"⇧"},{tr("زنده","Live"),"●"},{tr("پشتیبانی","Support"),"✉"}};
+  String[][] items={{tr("آمار","Stats"),"▦"},{tr("تبلیغات","Ads"),"▣"},{tr("کاربران","Users"),"♙"},{"VIP","★"},{tr("آپدیت","Updates"),"⇧"},{tr("زنده","Live"),"●"},{tr("چت پشتیبانی","Support chat"),"✉"}};
   Runnable[] actions={()->loadDashboard(),()->loadAds(),()->loadUsers(""),()->loadVip(),()->loadUpdates(),()->showLive(),()->loadSupport()};
   for(int i=0;i<items.length;i++){final Runnable action=actions[i];LinearLayout cell=column();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(8),dp(5),dp(8),dp(5));cell.setBackground(bg(0xff172747,10));TextView icon=text(items[i][1],18,i==3?0xffffcf69:0xff69b8ff,true);icon.setGravity(Gravity.CENTER);cell.addView(icon);TextView label=text(items[i][0],10,Color.WHITE,true);label.setGravity(Gravity.CENTER);cell.addView(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(58),1);p.setMargins(dp(2),0,dp(2),0);nav.addView(cell,p);cell.setOnClickListener(v->action.run());}
   navScroll.addView(nav);root.addView(navScroll,new LinearLayout.LayoutParams(-1,dp(66)));
