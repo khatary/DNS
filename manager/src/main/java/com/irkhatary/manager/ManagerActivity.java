@@ -38,7 +38,7 @@ public class ManagerActivity extends FragmentActivity {
   private String activePage="dashboard";
   private boolean isEnglish(){return "en".equals(getPreferences(MODE_PRIVATE).getString("manager_language","fa"));}
   private String tr(String fa,String en){return isEnglish()?en:fa;}
-  private void refreshActivePage(){switch(activePage){case "ads":loadAds();break;case "users":loadUsers("");break;case "vip":loadVip();break;case "updates":loadUpdates();break;case "live":showLive();break;default:loadDashboard();}}
+  private void refreshActivePage(){switch(activePage){case "ads":loadAds();break;case "users":loadUsers("");break;case "vip":loadVip();break;case "updates":loadUpdates();break;case "live":showLive();break;case "support":loadSupport();break;default:loadDashboard();}}
  private final android.os.Handler handler=new android.os.Handler();
  private final Runnable refresh=()->{ if(!token.isEmpty()) loadDashboard(); };
  private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
@@ -177,8 +177,8 @@ public class ManagerActivity extends FragmentActivity {
  private void addNavigation(){
   HorizontalScrollView navScroll=new HorizontalScrollView(this);navScroll.setHorizontalScrollBarEnabled(false);
   LinearLayout nav=row();nav.setPadding(dp(2),dp(5),dp(2),dp(5));
-  String[][] items={{tr("آمار","Stats"),"▦"},{tr("تبلیغات","Ads"),"▣"},{tr("کاربران","Users"),"♙"},{"VIP","★"},{tr("آپدیت","Updates"),"⇧"},{tr("زنده","Live"),"●"}};
-  Runnable[] actions={()->loadDashboard(),()->loadAds(),()->loadUsers(""),()->loadVip(),()->loadUpdates(),()->showLive()};
+  String[][] items={{tr("آمار","Stats"),"▦"},{tr("تبلیغات","Ads"),"▣"},{tr("کاربران","Users"),"♙"},{"VIP","★"},{tr("آپدیت","Updates"),"⇧"},{tr("زنده","Live"),"●"},{tr("پشتیبانی","Support"),"✉"}};
+  Runnable[] actions={()->loadDashboard(),()->loadAds(),()->loadUsers(""),()->loadVip(),()->loadUpdates(),()->showLive(),()->loadSupport()};
   for(int i=0;i<items.length;i++){final Runnable action=actions[i];LinearLayout cell=column();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(8),dp(5),dp(8),dp(5));cell.setBackground(bg(0xff172747,10));TextView icon=text(items[i][1],18,i==3?0xffffcf69:0xff69b8ff,true);icon.setGravity(Gravity.CENTER);cell.addView(icon);TextView label=text(items[i][0],10,Color.WHITE,true);label.setGravity(Gravity.CENTER);cell.addView(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(58),1);p.setMargins(dp(2),0,dp(2),0);nav.addView(cell,p);cell.setOnClickListener(v->action.run());}
   navScroll.addView(nav);root.addView(navScroll,new LinearLayout.LayoutParams(-1,dp(66)));
  }
