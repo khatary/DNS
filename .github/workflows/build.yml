@@ -8,7 +8,7 @@ concurrency:
   group: ir-khatary-dns-build
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   build:
@@ -67,6 +67,21 @@ jobs:
           name: IR-Khatary-DNS-release-signed
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+      - name: Read app version
+        id: app_version
+        run: |
+          VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle)
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+      - name: Publish signed APK as a public release
+        if: env.RELEASE_SIGNING_READY == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.app_version.outputs.name }}
+          name: IR_Khatary DNS v${{ steps.app_version.outputs.name }}
+          files: app/build/outputs/apk/release/*.apk
+          fail_on_unmatched_files: true
+          make_latest: true
+          generate_release_notes: true
       - name: Upload signed Manager release APK
         if: env.RELEASE_SIGNING_READY == 'true'
         uses: actions/upload-artifact@v4
