@@ -184,23 +184,40 @@ public class ManagerActivity extends FragmentActivity {
  }
  private void loadSupport(){activePage="support";handler.removeCallbacks(refresh);request("GET","/admin/support/tickets?status=all",null,(d,e)->runOnUiThread(()->{if(e!=null){toast("پشتیبانی: "+e);return;}showSupport(d);}));}
  private void showSupport(JSONObject data){
-  activePage="support";handler.removeCallbacks(refresh);base(tr("پشتیبانی کاربران","User support"));
-  button(tr("به‌روزرسانی درخواست‌ها","Refresh tickets"),()->loadSupport());
+  activePage="support";handler.removeCallbacks(refresh);base(tr("چت پشتیبانی","Support chat"));
+  button(tr("به‌روزرسانی گفتگوها","Refresh conversations"),()->loadSupport());
   JSONArray rows=data.optJSONArray("tickets");
-  if(rows==null||rows.length()==0){content.addView(text(tr("هنوز درخواستی ثبت نشده است.","No support tickets yet."),14,0xffaebbd4,false));return;}
-  for(int i=0;i<rows.length();i++){JSONObject t=rows.optJSONObject(i);if(t==null)continue;String id=t.optString("id"),state=t.optString("status");
-   LinearLayout card=column();card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackground(bg(0xff182844,12));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(9);content.addView(card,cp);
-   card.addView(text(t.optString("subject"),15,Color.WHITE,true));card.addView(text(tr("شناسه فرستنده: ","Sender ID: ")+t.optString("install_id"),12,0xff7ddcff,true));card.addView(text(tr("وضعیت: ","Status: ")+state+" • "+t.optString("created_at"),11,0xffb7c4df,false));card.addView(text(t.optString("last_message"),12,0xffd5def2,false));buttonIn(card,tr("باز کردن تیکت و پاسخ","Open ticket and reply"),()->openSupportTicket(id));
+  if(rows==null||rows.length()==0){TextView empty=text(tr("هنوز پیامی از کاربران دریافت نشده است.","No user messages yet."),14,0xffaebbd4,false);empty.setGravity(Gravity.CENTER);content.addView(empty);return;}
+  for(int i=0;i<rows.length();i++){JSONObject t=rows.optJSONObject(i);if(t==null)continue;String id=t.optString("id"),state=t.optString("status"),sender=t.optString("install_id");
+   LinearLayout card=column();card.setPadding(dp(13),dp(12),dp(13),dp(12));card.setBackground(bg(0xff142440,16));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10);content.addView(card,cp);
+   LinearLayout top=row();TextView icon=text("●",12,state.equals("answered")?0xff55e6a5:state.equals("closed")?0xff8a94ad:0xffffc45c,true);top.addView(icon);TextView label=text(state.equals("answered")?tr("پاسخ داده شده","Replied"):state.equals("closed")?tr("بسته شده","Closed"):tr("پیام جدید","New message"),11,state.equals("answered")?0xff55e6a5:state.equals("closed")?0xff9aa7c2:0xffffc45c,true);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);top.addView(label,lp);card.addView(top);
+   TextView idView=text(sender,13,0xff7ddcff,true);idView.setTextIsSelectable(true);idView.setPadding(0,dp(8),0,dp(5));card.addView(idView);
+   TextView last=text(t.optString("last_message"),13,0xffe0e9fb,false);last.setMaxLines(2);last.setPadding(0,dp(2),0,dp(7));card.addView(last);
+   TextView date=text(t.optString("updated_at"),10,0xff8799bd,false);card.addView(date);
+   buttonIn(card,tr("باز کردن گفتگو و پاسخ","Open conversation and reply"),()->openSupportTicket(id));
   }
  }
  private void openSupportTicket(String id){
-  request("GET","/admin/support/tickets/"+id,null,(d,e)->runOnUiThread(()->{if(e!=null){toast(e);return;}JSONObject t=d.optJSONObject("ticket");JSONArray msgs=d.optJSONArray("messages");LinearLayout box=column();box.setPadding(dp(8),dp(4),dp(8),dp(4));
-   if(t!=null){box.addView(text(tr("شناسه فرستنده: ","Sender ID: ")+t.optString("install_id"),12,0xff36cfff,true));box.addView(text(t.optString("subject")+" • "+t.optString("status"),14,Color.WHITE,true));}
-   if(msgs!=null)for(int i=0;i<msgs.length();i++){JSONObject x=msgs.optJSONObject(i);if(x!=null)box.addView(text((x.optString("sender_type").equals("admin")?tr("مدیر: ","Admin: "):tr("کاربر: ","User: "))+x.optString("message")+"\n"+x.optString("created_at"),13,x.optString("sender_type").equals("admin")?0xff55e6a5:0xffd5def2,false));}
-   EditText reply=new EditText(this);reply.setHint(tr("پاسخ خود را بنویسید...","Write your reply..."));reply.setTextColor(getPreferences(MODE_PRIVATE).getBoolean("manager_dark",true)?Color.WHITE:0xff17233b);reply.setMinLines(3);box.addView(reply);
-   new AlertDialog.Builder(this).setTitle(tr("پاسخ به تیکت","Reply to ticket")).setView(box).setNegativeButton(tr("بستن","Close"),null)
-    .setNeutralButton(tr("بستن تیکت","Close ticket"),(a,b)->request("POST","/admin/support/tickets/"+id+"/close",new JSONObjectMap(),(x,err)->runOnUiThread(()->{if(err!=null)toast(err);else{toast(tr("تیکت بسته شد","Ticket closed"));loadSupport();}})))
-    .setPositiveButton(tr("ارسال پاسخ","Send reply"),(a,b)->{String msg=reply.getText().toString().trim();if(msg.isEmpty()){toast(tr("متن پاسخ خالی است","Reply is empty"));return;}request("POST","/admin/support/tickets/"+id,new JSONObjectMap().put("message",msg),(x,err)->runOnUiThread(()->{if(err!=null)toast(tr("ارسال پاسخ ناموفق: ","Reply failed: ")+err);else{toast(tr("پاسخ ارسال شد","Reply sent"));loadSupport();}}));}).show();
+  request("GET","/admin/support/tickets/"+id,null,(d,e)->runOnUiThread(()->{
+   if(e!=null){toast(e);return;}JSONObject t=d.optJSONObject("ticket");JSONArray msgs=d.optJSONArray("messages");
+   boolean dark=getPreferences(MODE_PRIVATE).getBoolean("manager_dark",true);int textColor=dark?Color.WHITE:0xff17233b;
+   LinearLayout rootChat=column();rootChat.setPadding(dp(10),dp(8),dp(10),dp(8));
+   if(t!=null){TextView sender=text(tr("شناسه کاربر: ","User ID: ")+t.optString("install_id"),12,0xff28bde8,true);sender.setTextIsSelectable(true);rootChat.addView(sender);rootChat.addView(text(tr("گفتگوی خصوصی با پشتیبانی IR_Khatary","Private chat with IR_Khatary support"),13,textColor,true));}
+   ScrollView history=new ScrollView(this);LinearLayout bubbles=column();bubbles.setPadding(dp(4),dp(10),dp(4),dp(10));
+   if(msgs!=null)for(int i=0;i<msgs.length();i++){JSONObject x=msgs.optJSONObject(i);if(x==null)continue;boolean fromAdmin=x.optString("sender_type").equals("admin");
+    LinearLayout line=row();line.setGravity(fromAdmin?Gravity.RIGHT:Gravity.LEFT);
+    LinearLayout bubble=column();bubble.setPadding(dp(11),dp(8),dp(11),dp(7));GradientDrawable shape=new GradientDrawable();shape.setColor(fromAdmin?0xff10483f:0xff1a2c50);shape.setCornerRadius(dp(15));shape.setStroke(dp(1),fromAdmin?0xff168d78:0xff34558c);bubble.setBackground(shape);
+    TextView message=text(x.optString("message"),13,0xfff0f5ff,false);message.setMaxWidth(dp(270));message.setTextIsSelectable(true);bubble.addView(message);
+    TextView stamp=text(x.optString("created_at"),9,0xff9eb4d5,false);stamp.setGravity(Gravity.RIGHT);stamp.setPadding(0,dp(4),0,0);bubble.addView(stamp);
+    LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-2,-2);bp.setMargins(dp(2),dp(4),dp(2),dp(4));line.addView(bubble,bp);bubbles.addView(line,new LinearLayout.LayoutParams(-1,-2));
+   }
+   history.addView(bubbles);rootChat.addView(history,new LinearLayout.LayoutParams(-1,dp(350)));
+   EditText reply=new EditText(this);reply.setHint(tr("پیام خود را بنویسید...","Write a message..."));reply.setTextColor(textColor);reply.setHintTextColor(0xff8998b6);reply.setMinLines(1);reply.setMaxLines(4);reply.setPadding(dp(12),dp(9),dp(12),dp(9));reply.setBackground(bg(dark?0xff101d36:0xffe5ecf8,12));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(9);rootChat.addView(reply,rp);
+   AlertDialog dialog=new AlertDialog.Builder(this).setTitle(tr("گفتگوی پشتیبانی","Support conversation")).setView(rootChat).setNegativeButton(tr("بازگشت","Back"),null).create();
+   dialog.setOnShowListener(v->{Button send=dialog.getButton(AlertDialog.BUTTON_POSITIVE);});
+   dialog.setButton(AlertDialog.BUTTON_POSITIVE,tr("ارسال پیام","Send message"),(di,which)->{});
+   dialog.show();
+   Button send=dialog.getButton(AlertDialog.BUTTON_POSITIVE);send.setOnClickListener(v->{String msg=reply.getText().toString().trim();if(msg.isEmpty()){toast(tr("متن پیام خالی است","Message is empty"));return;}send.setEnabled(false);request("POST","/admin/support/tickets/"+id,new JSONObjectMap().put("message",msg),(x,err)->runOnUiThread(()->{if(err!=null){send.setEnabled(true);toast(tr("ارسال پیام ناموفق: ","Message failed: ")+err);}else{toast(tr("پیام ارسال شد","Message sent"));dialog.dismiss();loadSupport();openSupportTicket(id);}}));});
   }));
  }
  private void loadUsers(String query){
