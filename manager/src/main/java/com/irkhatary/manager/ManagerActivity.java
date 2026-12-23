@@ -182,6 +182,27 @@ public class ManagerActivity extends FragmentActivity {
   for(int i=0;i<items.length;i++){final Runnable action=actions[i];LinearLayout cell=column();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(8),dp(5),dp(8),dp(5));cell.setBackground(bg(0xff172747,10));TextView icon=text(items[i][1],18,i==3?0xffffcf69:0xff69b8ff,true);icon.setGravity(Gravity.CENTER);cell.addView(icon);TextView label=text(items[i][0],10,Color.WHITE,true);label.setGravity(Gravity.CENTER);cell.addView(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(58),1);p.setMargins(dp(2),0,dp(2),0);nav.addView(cell,p);cell.setOnClickListener(v->action.run());}
   navScroll.addView(nav);root.addView(navScroll,new LinearLayout.LayoutParams(-1,dp(66)));
  }
+ private void loadSupport(){activePage="support";handler.removeCallbacks(refresh);request("GET","/admin/support/tickets?status=all",null,(d,e)->runOnUiThread(()->{if(e!=null){toast("پشتیبانی: "+e);return;}showSupport(d);}));}
+ private void showSupport(JSONObject data){
+  activePage="support";handler.removeCallbacks(refresh);base(tr("پشتیبانی کاربران","User support"));
+  button(tr("به‌روزرسانی درخواست‌ها","Refresh tickets"),()->loadSupport());
+  JSONArray rows=data.optJSONArray("tickets");
+  if(rows==null||rows.length()==0){content.addView(text(tr("هنوز درخواستی ثبت نشده است.","No support tickets yet."),14,0xffaebbd4,false));return;}
+  for(int i=0;i<rows.length();i++){JSONObject t=rows.optJSONObject(i);if(t==null)continue;String id=t.optString("id"),state=t.optString("status");
+   LinearLayout card=column();card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setBackground(bg(0xff182844,12));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(9);content.addView(card,cp);
+   card.addView(text(t.optString("subject"),15,Color.WHITE,true));card.addView(text(tr("شناسه فرستنده: ","Sender ID: ")+t.optString("install_id"),12,0xff7ddcff,true));card.addView(text(tr("وضعیت: ","Status: ")+state+" • "+t.optString("created_at"),11,0xffb7c4df,false));card.addView(text(t.optString("last_message"),12,0xffd5def2,false));buttonIn(card,tr("باز کردن تیکت و پاسخ","Open ticket and reply"),()->openSupportTicket(id));
+  }
+ }
+ private void openSupportTicket(String id){
+  request("GET","/admin/support/tickets/"+id,null,(d,e)->runOnUiThread(()->{if(e!=null){toast(e);return;}JSONObject t=d.optJSONObject("ticket");JSONArray msgs=d.optJSONArray("messages");LinearLayout box=column();box.setPadding(dp(8),dp(4),dp(8),dp(4));
+   if(t!=null){box.addView(text(tr("شناسه فرستنده: ","Sender ID: ")+t.optString("install_id"),12,0xff36cfff,true));box.addView(text(t.optString("subject")+" • "+t.optString("status"),14,Color.WHITE,true));}
+   if(msgs!=null)for(int i=0;i<msgs.length();i++){JSONObject x=msgs.optJSONObject(i);if(x!=null)box.addView(text((x.optString("sender_type").equals("admin")?tr("مدیر: ","Admin: "):tr("کاربر: ","User: "))+x.optString("message")+"\n"+x.optString("created_at"),13,x.optString("sender_type").equals("admin")?0xff55e6a5:0xffd5def2,false));}
+   EditText reply=new EditText(this);reply.setHint(tr("پاسخ خود را بنویسید...","Write your reply..."));reply.setTextColor(getPreferences(MODE_PRIVATE).getBoolean("manager_dark",true)?Color.WHITE:0xff17233b);reply.setMinLines(3);box.addView(reply);
+   new AlertDialog.Builder(this).setTitle(tr("پاسخ به تیکت","Reply to ticket")).setView(box).setNegativeButton(tr("بستن","Close"),null)
+    .setNeutralButton(tr("بستن تیکت","Close ticket"),(a,b)->request("POST","/admin/support/tickets/"+id+"/close",new JSONObjectMap(),(x,err)->runOnUiThread(()->{if(err!=null)toast(err);else{toast(tr("تیکت بسته شد","Ticket closed"));loadSupport();}})))
+    .setPositiveButton(tr("ارسال پاسخ","Send reply"),(a,b)->{String msg=reply.getText().toString().trim();if(msg.isEmpty()){toast(tr("متن پاسخ خالی است","Reply is empty"));return;}request("POST","/admin/support/tickets/"+id,new JSONObjectMap().put("message",msg),(x,err)->runOnUiThread(()->{if(err!=null)toast(tr("ارسال پاسخ ناموفق: ","Reply failed: ")+err);else{toast(tr("پاسخ ارسال شد","Reply sent"));loadSupport();}}));}).show();
+  }));
+ }
  private void loadUsers(String query){
   try{String encoded=java.net.URLEncoder.encode(query,"UTF-8");request("GET","/admin/users?q="+encoded,null,(d,e)->runOnUiThread(()->{if(e!=null){toast("خطا: "+e);return;}showUsers(d,query);}));}catch(Exception e){toast("جستجو ناموفق بود");}
  }
