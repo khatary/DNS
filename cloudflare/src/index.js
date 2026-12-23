@@ -89,8 +89,8 @@ export default {
 
   if (request.method === "POST" && path === "/api/v1/support/tickets") {
    if(!env.DB) return json({ok:false,error:"database_binding_missing"},503);
-   const b=await parseBody(request)||{}, id=String(b.install_id||"").trim(), subject=String(b.subject||"").trim().slice(0,120), message=String(b.message||"").trim().slice(0,4000);
-   if(!/^(IRK-[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(id)||!subject||!message) return json({ok:false,error:"invalid_ticket_fields"},400);
+   const b=await parseBody(request)||{}, id=String(b.install_id||"").trim(), message=String(b.message||"").trim().slice(0,4000), subject="گفتگوی پشتیبانی IR_Khatary";
+   if(!/^(IRK-[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12})$/i.test(id)||!message) return json({ok:false,error:"invalid_message"},400);
    const ticket=crypto.randomUUID(), now=iso();
    try { await env.DB.prepare("INSERT INTO support_tickets (id,install_id,subject,status,created_at,updated_at) VALUES (?,?,?,'open',?,?)").bind(ticket,id,subject,now,now).run(); await env.DB.prepare("INSERT INTO support_messages (id,ticket_id,sender_type,message,created_at) VALUES (?,?,'user',?,?)").bind(crypto.randomUUID(),ticket,message,now).run(); return json({ok:true,ticket_id:ticket}); } catch { return json({ok:false,error:"ticket_create_failed"},500); }
   }
