@@ -60,8 +60,12 @@ export default {
    const visitor=String(body.visitor_id||"").replace(/[^a-f0-9]/gi,"").slice(0,64);
    const day=iso().slice(0,10);
    try {
-    await env.DB.prepare("INSERT INTO site_page_views (view_date,page_path,views,unique_visitors) VALUES (?,?,1,?) ON CONFLICT(view_date,page_path) DO UPDATE SET views=views+1,unique_visitors=unique_visitors+excluded.unique_visitors").bind(day,page,visitor?1:0).run();
-    await env.DB.prepare("INSERT INTO site_view_events (view_date,page_path,visitor_hash,referrer,created_at) VALUES (?,?,?,?,?)").bind(day,page,visitor?await sha256(visitor+day):"",ref,iso()).run();
+    await env.DB.prepare("INSERT INTO site_page_views (view_date,page_path,views,unique_visitors) VALUES (?,?,1,0) ON CONFLICT(view_date,page_path) DO UPDATE SET views=views+1").bind(day,page).run();
+    if(visitor){
+     const hash=await sha256(visitor+day);
+     const seen=await env.DB.prepare("INSERT OR IGNORE INTO site_view_events (view_date,page_path,visitor_hash,referrer,created_at) VALUES (?,?,?,?,?)").bind(day,page,hash,ref,iso()).run();
+     if((seen.meta?.changes||0)>0) await env.DB.prepare("UPDATE site_page_views SET unique_visitors=unique_visitors+1 WHERE view_date=? AND page_path=?").bind(day,page).run();
+    }
     return json({ok:true});
    } catch { return json({ok:false,error:"site_view_write_failed"},500); }
   }
