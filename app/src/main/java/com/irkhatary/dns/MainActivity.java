@@ -754,7 +754,7 @@ public class MainActivity extends Activity {
                 try {
                     android.net.Uri uri = android.net.Uri.parse(url);
                     String host = uri.getHost();
-                    if (host != null && (host.equals("instagram.com") || host.equals("www.instagram.com") || host.equals("t.me") || host.equals("rubika.ir") || host.equals("www.rubika.ir"))) {
+                    if ("https".equalsIgnoreCase(uri.getScheme()) && host != null && (host.equals("instagram.com") || host.equals("www.instagram.com") || host.equals("t.me") || host.equals("rubika.ir") || host.equals("www.rubika.ir") || host.equals("ir-khatary.pages.dev"))) {
                         startActivity(new Intent(Intent.ACTION_VIEW, uri));
                     }
                 } catch (Exception ignored) {}
