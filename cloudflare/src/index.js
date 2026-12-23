@@ -52,6 +52,19 @@ export default {
    } catch { return json({ok:false,error:"session_create_failed"},500); }
   }
 
+  if (request.method === "POST" && path === "/api/v1/site-view") {
+   if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
+   const body=await parseBody(request)||{};
+   const page=String(body.page||"/").slice(0,200);
+   const ref=String(body.referrer||"").slice(0,300);
+   const visitor=String(body.visitor_id||"").replace(/[^a-f0-9]/gi,"").slice(0,64);
+   const day=iso().slice(0,10);
+   try {
+    await env.DB.prepare("INSERT INTO site_page_views (view_date,page_path,views,unique_visitors) VALUES (?,?,1,?) ON CONFLICT(view_date,page_path) DO UPDATE SET views=views+1,unique_visitors=unique_visitors+excluded.unique_visitors").bind(day,page,visitor?1:0).run();
+    await env.DB.prepare("INSERT INTO site_view_events (view_date,page_path,visitor_hash,referrer,created_at) VALUES (?,?,?,?,?)").bind(day,page,visitor?await sha256(visitor+day):"",ref,iso()).run();
+    return json({ok:true});
+   } catch { return json({ok:false,error:"site_view_write_failed"},500); }
+  }
   if (request.method === "POST" && path === "/api/v1/heartbeat") {
    if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
    const body = await parseBody(request); if (!body) return json({ok:false,error:"invalid_json"},400);
@@ -72,6 +85,14 @@ export default {
   if (path.startsWith("/admin/")) {
    if (!await admin(request,env)) return json({ok:false,error:"unauthorized"},401);
    if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
+    if (request.method==="GET" && path==="/admin/site-stats") {
+     const [totals,daily,pages]=await Promise.all([
+      env.DB.prepare("SELECT COALESCE(SUM(views),0) total_views,COALESCE(SUM(unique_visitors),0) unique_visitors,COALESCE(SUM(CASE WHEN view_date=date('now') THEN views ELSE 0 END),0) views_today,COALESCE(SUM(CASE WHEN view_date>=date('now','-7 day') THEN views ELSE 0 END),0) views_7d,COALESCE(SUM(CASE WHEN view_date>=date('now','-30 day') THEN views ELSE 0 END),0) views_30d FROM site_page_views").first(),
+      env.DB.prepare("SELECT view_date, SUM(views) views FROM site_page_views WHERE view_date>=date('now','-6 day') GROUP BY view_date ORDER BY view_date DESC").all(),
+      env.DB.prepare("SELECT page_path, SUM(views) views FROM site_page_views GROUP BY page_path ORDER BY views DESC LIMIT 10").all()
+     ]);
+     return json({ok:true,...(totals||{}),daily:daily.results||[],pages:pages.results||[],checked_at:iso()});
+    }
     if (request.method==="GET" && path==="/admin/live") {
      const row=await env.DB.prepare("SELECT SUM(CASE WHEN app_foreground=1 THEN 1 ELSE 0 END) foreground_users,SUM(CASE WHEN app_foreground=1 AND vpn_connected=1 THEN 1 ELSE 0 END) dns_connected_users FROM live_sessions WHERE datetime(last_seen)>=datetime('now','-45 seconds')").first();
      return json({ok:true,foreground_users:row?.foreground_users||0,dns_connected_users:row?.dns_connected_users||0,live_users:row?.dns_connected_users||0,checked_at:iso()});
