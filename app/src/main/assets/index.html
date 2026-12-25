@@ -1278,7 +1278,7 @@ window.onHomeHardwareMetrics=function(raw){
  try{var m=typeof raw==='string'?JSON.parse(raw):raw;
  
  window.gtHomeMetrics=m;
- if($('gtRefreshRate')&&m.displayRefresh)$('gtRefreshRate').innerText=Number(m.displayRefresh).toFixed(1)+' Hz';
+ if($('gtRefreshRate')&&m.refreshRate)$('gtRefreshRate').innerText=Number(m.refreshRate).toFixed(1)+' Hz';
  if($('gtBatteryTemp')&&m.batteryTemp!=null&&Number(m.batteryTemp)>0)$('gtBatteryTemp').innerText=(Number(m.batteryTemp)/10).toFixed(1)+' °C';
  if($('gtSoc')&&m.socModel)$('gtSoc').innerText=String(m.socModel);
  }catch(e){}
