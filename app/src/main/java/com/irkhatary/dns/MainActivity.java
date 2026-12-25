@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
     private final Handler ipadHandler = new Handler(Looper.getMainLooper());
     private final Handler gameTurboHandler = new Handler(Looper.getMainLooper());
     private Runnable gameTurboMonitorTask;
-    private boolean gameTurboMonitorBusy = false, gameTurboGameSeen = false, gameTurboApplied = false;
+    private boolean gameTurboMonitorBusy = false, gameTurboGameSeen = false, gameTurboApplied = false, gameTurboWasForeground = false;
     private int gameTurboMissingChecks = 0;
     private TextView gameTurboOverlay;
     private final Runnable hideGameTurboOverlay = new Runnable() { @Override public void run() { removeGameTurboOverlay(); } };
@@ -854,7 +854,7 @@ public class MainActivity extends Activity {
     private void startGameTurboWatchdog() {
         if (gameTurboMonitorTask != null) return;
         try { gameTurboApplied = ShizukuGameTurboBridge.getStatus(this).optBoolean("active", false); } catch (Throwable ignored) {}
-        gameTurboGameSeen = false; gameTurboMissingChecks = 0;
+        gameTurboGameSeen = false; gameTurboWasForeground = false; gameTurboMissingChecks = 0;
         gameTurboMonitorTask = new Runnable() {
             @Override public void run() {
                 if (!getPreferences(MODE_PRIVATE).getBoolean("game_turbo_auto", false)) { stopGameTurboWatchdog(); return; }
@@ -878,15 +878,21 @@ public class MainActivity extends Activity {
                             || foreground.equals("com.pubg.krmobile") || foreground.equals("com.pubg.imobile")
                             || foreground.equals("com.vng.pubgmobile"));
                         if (gameForeground) {
+                            boolean newGameEntry = !gameTurboWasForeground;
+                            gameTurboWasForeground = true;
                             gameTurboGameSeen = true; gameTurboMissingChecks = 0;
+                            if (newGameEntry && gameTurboApplied) showGameTurboOverlay();
                             if (!gameTurboApplied) applyGameTurboForGame();
-                        } else if ((gameTurboGameSeen || gameTurboApplied) && !gameRunning) {
+                        } else {
+                            gameTurboWasForeground = false;
+                            if ((gameTurboGameSeen || gameTurboApplied) && !gameRunning) {
                             gameTurboMissingChecks++;
                             if (gameTurboMissingChecks >= 3) {
                                 gameTurboGameSeen = false; gameTurboMissingChecks = 0;
                                 if (gameTurboApplied) restoreGameTurboAfterGame();
                             }
-                        } else if (gameRunning) gameTurboMissingChecks = 0;
+                            } else if (gameRunning) gameTurboMissingChecks = 0;
+                        }
                         if (gameTurboMonitorTask != null) gameTurboHandler.postDelayed(gameTurboMonitorTask, 3000L);
                     }});
                 }});
@@ -905,7 +911,7 @@ public class MainActivity extends Activity {
     private void stopGameTurboWatchdog() {
         if (gameTurboMonitorTask != null) gameTurboHandler.removeCallbacks(gameTurboMonitorTask);
         gameTurboMonitorTask = null; gameTurboMonitorBusy = false;
-        gameTurboGameSeen = false; gameTurboMissingChecks = 0;
+        gameTurboGameSeen = false; gameTurboWasForeground = false; gameTurboMissingChecks = 0;
     }
 
     private void applyGameTurboForGame() {
@@ -958,7 +964,8 @@ public class MainActivity extends Activity {
                     WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-                lp.gravity = Gravity.RIGHT | Gravity.CENTER_VERTICAL; lp.x = 8; lp.y = 0;
+                lp.gravity = Gravity.TOP | Gravity.RIGHT; lp.x = 12; lp.y = 96;
+                lp.width = dp(116); lp.height = dp(116);
                 WindowManager wm = (WindowManager)getSystemService(WINDOW_SERVICE);
                 if (wm != null) { wm.addView(label, lp); gameTurboOverlay = label; }
                 gameTurboHandler.removeCallbacks(hideGameTurboOverlay);
@@ -966,6 +973,8 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) {}
         }});
     }
+
+    private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
 
     private void removeGameTurboOverlay() {
         try {
