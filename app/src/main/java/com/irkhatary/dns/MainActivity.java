@@ -90,8 +90,6 @@ public class MainActivity extends Activity {
                 String error = intent.getStringExtra("error");
                 if (!isConnected && error != null && !error.isEmpty()) {
                     boolean internet = hasValidatedInternet();
-                    String lower = error.toLowerCase(java.util.Locale.US);
-                    if (lower.contains("network") || lower.contains("internet") || lower.contains("unavailable") || lower.contains("no route")) internet = false;
                     js += ";window.showConnectionError(" + JSONObjectQuote(error) + "," + internet + ")";
                 }
                 if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(js, null);
@@ -882,7 +880,7 @@ public class MainActivity extends Activity {
                         if (gameForeground) {
                             gameTurboGameSeen = true; gameTurboMissingChecks = 0;
                             if (!gameTurboApplied) applyGameTurboForGame();
-                        } else if (gameTurboGameSeen && !gameRunning) {
+                        } else if ((gameTurboGameSeen || gameTurboApplied) && !gameRunning) {
                             gameTurboMissingChecks++;
                             if (gameTurboMissingChecks >= 3) {
                                 gameTurboGameSeen = false; gameTurboMissingChecks = 0;
