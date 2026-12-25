@@ -111,6 +111,28 @@ public final class ShizukuGameTurboBridge {
                 : "درخواست بازگشت به حالت عادی ارسال شد.";
     }
 
+    public static String getTopPackage() {
+        try {
+            String raw = run("dumpsys activity activities 2>/dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 1");
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(?:mResumedActivity|topResumedActivity).*?\\\\s([A-Za-z0-9_.]+)/(?:[A-Za-z0-9_.$]+)")
+                .matcher(raw);
+            return m.find() ? m.group(1) : "";
+        } catch (Throwable ignored) { return ""; }
+    }
+
+    public static boolean isPackageRunning(String packageName) {
+        if (packageName == null || !packageName.matches("[A-Za-z0-9_.]+")) return false;
+        try {
+            String raw = run("pidof " + packageName + " 2>/dev/null");
+            if (!raw.trim().isEmpty()) return true;
+        } catch (Throwable ignored) {}
+        try {
+            String raw = run("ps -A 2>/dev/null | grep -F '" + packageName + "' | grep -v grep | head -n 1");
+            return !raw.trim().isEmpty();
+        } catch (Throwable ignored) { return false; }
+    }
+
     public static JSONObject getMetrics(Context context) throws Exception {
         JSONObject out = getStatus(context);
         if (!permitted()) {
