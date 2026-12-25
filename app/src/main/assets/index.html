@@ -1737,3 +1737,24 @@ setTimeout(function(){try{scanAll(true)}catch(e){}},250);
 setInterval(function(){try{if(connected&&!scanRunning)scanPubgDns()}catch(e){}},5000);
 setTimeout(hideStartupSplash,1800);
 </script>
+
+<style id="requested-connection-and-stability-fixes">
+@keyframes connectButtonPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+#mainFrame .orb.connecting{animation:connectButtonPulse .8s ease-in-out infinite!important;box-shadow:0 0 0 5px #161f42,0 0 0 8px #00aaff,inset 0 0 22px #3830a8!important}
+#mainFrame .orb.connecting .ring,#mainFrame .orb.connecting .sat,#mainFrame .orb.connecting .wave,#mainFrame .orb.connecting .cfx{display:none!important;opacity:0!important;animation:none!important;filter:none!important}
+#mainFrame .orb.connecting .power{display:block!important;animation:none!important;filter:none!important}
+#mainFrame .hud{min-height:82px;align-items:stretch;transform:none!important}
+#mainFrame .stat{height:82px;min-height:82px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;transform:none!important;transition:none!important}
+#mainFrame .stat b{min-height:25px;line-height:25px;font-variant-numeric:tabular-nums;letter-spacing:0;transform:none!important}
+#mainFrame .stat svg{height:16px;pointer-events:none}
+#mainFrame .toast{color:#ff596f!important;font-size:12px!important;font-weight:800!important;background:transparent!important;text-shadow:none!important;min-height:18px}
+#gameTurboPage .gt-switch,#ipadPage .ipad-toggle-btn{min-height:48px!important;height:48px!important;padding:0 12px!important;border-radius:12px!important;border:1px solid #53618f!important;background:#202944!important;box-shadow:none!important;color:#fff!important;font-size:13px!important}
+#gameTurboPage .gt-switch.on,#ipadPage .ipad-toggle-btn.on{border-color:#00b98c!important;background:#075344!important;color:#fff!important;box-shadow:none!important}
+#gameTurboPage .gt-switch-track,#ipadPage .ipad-toggle-track{width:43px!important;height:24px!important;border-radius:30px!important;background:#3b405d!important;padding:3px!important;flex:0 0 43px!important}
+#gameTurboPage .gt-switch-track i,#ipadPage .ipad-toggle-track i{width:18px!important;height:18px!important;border-radius:50%!important;background:#e5e9ff!important;transform:none!important;transition:transform .2s!important}
+#gameTurboPage .gt-switch.on .gt-switch-track,#ipadPage .ipad-toggle-btn.on .ipad-toggle-track{background:#00a98b!important}
+#gameTurboPage .gt-switch.on .gt-switch-track i,#ipadPage .ipad-toggle-btn.on .ipad-toggle-track i{transform:translateX(-19px)!important;background:#fff!important}
+#gameTurboPage .gt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#gameTurboPage .gt-metric{min-height:92px!important;justify-content:center!important}
+#gameTurboPage .gt-metric b{overflow-wrap:anywhere;word-break:break-word}
+</style>
