@@ -10,6 +10,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.VpnService;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -18,6 +25,8 @@ import android.content.pm.PackageManager;
 import android.Manifest;
 import android.view.WindowManager;
 import android.view.View;
+import android.view.Gravity;
+import android.widget.TextView;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -53,6 +62,12 @@ public class MainActivity extends Activity {
     private final java.util.concurrent.ExecutorService gfxExecutor = Executors.newSingleThreadExecutor();
     private final java.util.concurrent.ExecutorService ipadExecutor = Executors.newSingleThreadExecutor();
     private final Handler ipadHandler = new Handler(Looper.getMainLooper());
+    private final Handler gameTurboHandler = new Handler(Looper.getMainLooper());
+    private Runnable gameTurboMonitorTask;
+    private boolean gameTurboMonitorBusy = false, gameTurboGameSeen = false, gameTurboApplied = false;
+    private int gameTurboMissingChecks = 0;
+    private TextView gameTurboOverlay;
+    private final Runnable hideGameTurboOverlay = new Runnable() { @Override public void run() { removeGameTurboOverlay(); } };
     private Runnable ipadMonitorTask;
     private boolean ipadMonitorBusy = false, ipadRestoring = false, ipadGameSeen = false;
     private int ipadAwayChecks = 0;
@@ -74,7 +89,10 @@ public class MainActivity extends Activity {
                 String js = "window.setVpnState(" + isConnected + "," + intent.getLongExtra("elapsed", 0L) + ")";
                 String error = intent.getStringExtra("error");
                 if (!isConnected && error != null && !error.isEmpty()) {
-                    js += ";window.showError(" + JSONObjectQuote("خطای اتصال: " + error) + ")";
+                    boolean internet = hasValidatedInternet();
+                    String lower = error.toLowerCase(java.util.Locale.US);
+                    if (lower.contains("network") || lower.contains("internet") || lower.contains("unavailable") || lower.contains("no route")) internet = false;
+                    js += ";window.showConnectionError(" + JSONObjectQuote(error) + "," + internet + ")";
                 }
                 if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(js, null);
                 else web.loadUrl("javascript:" + js);
@@ -253,6 +271,8 @@ public class MainActivity extends Activity {
                 android.app.ActivityManager am = (android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
                 android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
                 if (am != null) am.getMemoryInfo(mi);
+                info.put("deviceModel", Build.MODEL == null ? "Android device" : Build.MODEL);
+                info.put("manufacturer", Build.MANUFACTURER == null ? "" : Build.MANUFACTURER);
                 info.put("ramTotal", mi.totalMem);
                 info.put("ramAvailable", mi.availMem);
                 android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
@@ -549,6 +569,24 @@ public class MainActivity extends Activity {
             return "pending";
         }
 
+        @android.webkit.JavascriptInterface public boolean getGameTurboAutoEnabled() {
+            return getPreferences(MODE_PRIVATE).getBoolean("game_turbo_auto", false);
+        }
+        @android.webkit.JavascriptInterface public String setGameTurboAutoEnabled(final boolean enabled) {
+            if (enabled && !shizukuStatus().equals("granted")) return "ابتدا Shizuku را اجرا و مجوز آن را بده.";
+            getPreferences(MODE_PRIVATE).edit().putBoolean("game_turbo_auto", enabled).apply();
+            if (enabled) {
+                if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(MainActivity.this)) {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (Throwable ignored) {}
+                }
+                startGameTurboWatchdog();
+            } else {
+                stopGameTurboWatchdog();
+                if (gameTurboApplied) restoreGameTurboAfterGame();
+            }
+            return "ok";
+        }
+
         @android.webkit.JavascriptInterface public String getVpnState() {
             boolean active = DnsVpnService.tunnelActive;
             long elapsed = active ? Math.max(0L, System.currentTimeMillis() - DnsVpnService.tunnelStartedAt) : 0L;
@@ -798,6 +836,146 @@ public class MainActivity extends Activity {
             else Toast.makeText(this, "برای اتصال باید مجوز VPN را تأیید کنید", Toast.LENGTH_LONG).show();
         }
     }
+    private boolean hasValidatedInternet() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            if (Build.VERSION.SDK_INT >= 23) {
+                Network n = cm.getActiveNetwork();
+                NetworkCapabilities caps = n == null ? null : cm.getNetworkCapabilities(n);
+                return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            }
+            android.net.NetworkInfo info = cm.getActiveNetworkInfo();
+            return info != null && info.isConnected();
+        } catch (Throwable ignored) { return false; }
+    }
+
+    private void startGameTurboWatchdog() {
+        if (gameTurboMonitorTask != null) return;
+        gameTurboGameSeen = false; gameTurboMissingChecks = 0;
+        gameTurboMonitorTask = new Runnable() {
+            @Override public void run() {
+                if (!getPreferences(MODE_PRIVATE).getBoolean("game_turbo_auto", false)) { stopGameTurboWatchdog(); return; }
+                if (!"granted".equals(shizukuStatusSafe()) || gameTurboMonitorBusy) {
+                    gameTurboHandler.postDelayed(this, 3000L); return;
+                }
+                gameTurboMonitorBusy = true;
+                gameTurboExecutor.execute(new Runnable() { @Override public void run() {
+                    String top = ""; boolean running = false;
+                    try {
+                        top = ShizukuGameTurboBridge.getTopPackage();
+                        String[] packages = {"com.tencent.ig","com.pubg.krmobile","com.pubg.imobile","com.vng.pubgmobile"};
+                        for (String pkg : packages) if (ShizukuGameTurboBridge.isPackageRunning(pkg)) { running = true; break; }
+                    } catch (Throwable ignored) {}
+                    final String foreground = top; final boolean gameRunning = running;
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        gameTurboMonitorBusy = false;
+                        if (!getPreferences(MODE_PRIVATE).getBoolean("game_turbo_auto", false)) return;
+                        boolean gameForeground = foreground != null && (
+                            foreground.equals("com.tencent.ig") || foreground.startsWith("com.tencent.ig:")
+                            || foreground.equals("com.pubg.krmobile") || foreground.equals("com.pubg.imobile")
+                            || foreground.equals("com.vng.pubgmobile"));
+                        if (gameForeground) {
+                            gameTurboGameSeen = true; gameTurboMissingChecks = 0;
+                            if (!gameTurboApplied) applyGameTurboForGame();
+                        } else if (gameTurboGameSeen && !gameRunning) {
+                            gameTurboMissingChecks++;
+                            if (gameTurboMissingChecks >= 3) {
+                                gameTurboGameSeen = false; gameTurboMissingChecks = 0;
+                                if (gameTurboApplied) restoreGameTurboAfterGame();
+                            }
+                        } else if (gameRunning) gameTurboMissingChecks = 0;
+                        if (gameTurboMonitorTask != null) gameTurboHandler.postDelayed(gameTurboMonitorTask, 3000L);
+                    }});
+                }});
+            }
+        };
+        gameTurboHandler.postDelayed(gameTurboMonitorTask, 1800L);
+    }
+
+    private String shizukuStatusSafe() {
+        try {
+            if (!rikka.shizuku.Shizuku.pingBinder()) return "unavailable";
+            return rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED ? "granted" : "denied";
+        } catch (Throwable ignored) { return "unavailable"; }
+    }
+
+    private void stopGameTurboWatchdog() {
+        if (gameTurboMonitorTask != null) gameTurboHandler.removeCallbacks(gameTurboMonitorTask);
+        gameTurboMonitorTask = null; gameTurboMonitorBusy = false;
+        gameTurboGameSeen = false; gameTurboMissingChecks = 0;
+    }
+
+    private void applyGameTurboForGame() {
+        if (gameTurboApplied) return;
+        gameTurboExecutor.execute(new Runnable() { @Override public void run() {
+            try {
+                ShizukuGameTurboBridge.setEnabled(MainActivity.this, true);
+                gameTurboApplied = true;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    showGameTurboOverlay();
+                    if (web != null) web.evaluateJavascript("if(window.onAutoGameTurboChanged){window.onAutoGameTurboChanged(true)}", null);
+                }});
+            } catch (Throwable e) {
+                final String message = e.getMessage() == null ? "اعمال توربو ناموفق بود" : e.getMessage();
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    if (web != null) web.evaluateJavascript("if(window.onAutoGameTurboError){window.onAutoGameTurboError(" + JSONObjectQuote(message) + ")}", null);
+                }});
+            }
+        }});
+    }
+
+    private void restoreGameTurboAfterGame() {
+        if (!gameTurboApplied) return;
+        gameTurboExecutor.execute(new Runnable() { @Override public void run() {
+            try {
+                ShizukuGameTurboBridge.setEnabled(MainActivity.this, false);
+                gameTurboApplied = false;
+                runOnUiThread(new Runnable() { @Override public void run() {
+                    removeGameTurboOverlay();
+                    if (web != null) web.evaluateJavascript("if(window.onAutoGameTurboChanged){window.onAutoGameTurboChanged(false)}", null);
+                }});
+            } catch (Throwable e) { gameTurboApplied = false; android.util.Log.e("IR_Khatary", "Game Turbo restore failed", e); }
+        }});
+    }
+
+    private void showGameTurboOverlay() {
+        if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) return;
+        runOnUiThread(new Runnable() { @Override public void run() {
+            try {
+                removeGameTurboOverlay();
+                TextView label = new TextView(MainActivity.this);
+                label.setText("توربو گیم فعال شد\\n(حداکثر CPU)");
+                label.setTextColor(Color.WHITE); label.setTextSize(12f);
+                label.setTypeface(Typeface.DEFAULT, Typeface.BOLD); label.setGravity(Gravity.CENTER);
+                label.setPadding(12, 10, 12, 10);
+                GradientDrawable bg = new GradientDrawable(); bg.setColor(0xe9101b3d);
+                bg.setCornerRadius(14f); bg.setStroke(2, 0xff00cfff); label.setBackground(bg); label.setElevation(12f);
+                int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+                lp.gravity = Gravity.RIGHT | Gravity.CENTER_VERTICAL; lp.x = 8; lp.y = 0;
+                WindowManager wm = (WindowManager)getSystemService(WINDOW_SERVICE);
+                if (wm != null) { wm.addView(label, lp); gameTurboOverlay = label; }
+                gameTurboHandler.removeCallbacks(hideGameTurboOverlay);
+                gameTurboHandler.postDelayed(hideGameTurboOverlay, 4500L);
+            } catch (Throwable ignored) {}
+        }});
+    }
+
+    private void removeGameTurboOverlay() {
+        try {
+            if (gameTurboOverlay != null) {
+                WindowManager wm = (WindowManager)getSystemService(WINDOW_SERVICE);
+                if (wm != null) wm.removeView(gameTurboOverlay);
+            }
+        } catch (Throwable ignored) {}
+        gameTurboOverlay = null;
+    }
+
     private void startIpadWatchdog(final String targetPackage) {
         if (ipadMonitorTask != null) return;
         ipadMonitorStartedAt = android.os.SystemClock.elapsedRealtime();
@@ -876,6 +1054,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         appForeground = true;
+        if (getPreferences(MODE_PRIVATE).getBoolean("game_turbo_auto", false)) startGameTurboWatchdog();
         liveHandler.removeCallbacks(liveHeartbeat);
         if (pageLoaded && web != null) {
             web.evaluateJavascript("if(window.syncVpnState){window.syncVpnState();}if(window.gfxRefresh){window.gfxRefresh();}if(window.ipadRefresh){window.ipadRefresh();}", null);
@@ -896,7 +1075,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         liveHandler.removeCallbacks(liveHeartbeat);
-        try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Exception ignored) {}
+        gameTurboHandler.removeCallbacks(hideGameTurboOverlay);
+        removeGameTurboOverlay();
+        stopGameTurboWatchdog();
+        try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); catch (Exception ignored) {}
         gfxExecutor.shutdownNow();
         analyticsExecutor.shutdown();
         try { unregisterReceiver(stateReceiver); } catch (Exception ignored) {}
