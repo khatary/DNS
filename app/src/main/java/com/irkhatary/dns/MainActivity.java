@@ -1079,7 +1079,7 @@ public class MainActivity extends Activity {
         gameTurboHandler.removeCallbacks(hideGameTurboOverlay);
         removeGameTurboOverlay();
         stopGameTurboWatchdog();
-        try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); catch (Exception ignored) {}
+        try { rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener); } catch (Exception ignored) {}
         gfxExecutor.shutdownNow();
         analyticsExecutor.shutdown();
         try { unregisterReceiver(stateReceiver); } catch (Exception ignored) {}
