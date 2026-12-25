@@ -1228,7 +1228,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 
 <div id="dnsModeNotice" onclick="this.style.display='none'" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:24px"><div style="background:#111827;border:1px solid #8b5cf6;border-radius:20px;padding:28px 42px;color:#fff;font-size:25px;font-weight:900;text-align:center;box-shadow:0 0 35px rgba(139,92,246,.4)">به زودی....</div></div>
 <button class="picker" onclick="goTab('servers')"><span class="pk-ic" id="pkIc" aria-hidden="true"></span><span class="pk-txt"><small data-fa="سرور DNS انتخاب‌شده" data-en="SELECTED DNS SERVER" data-ar="خادم DNS المحدد">سرور DNS انتخاب‌شده</small><b id="pkName">--</b></span><span id="pkPing" class="pg"></span><span class="chev">▾</span></button><div id="vipInlineList" class="vip-inline-list" style="display:none"></div>
-<div class="orb-wrap"><button id="orb" class="orb" onclick="toggleDns()" aria-label="Connect or disconnect"><span class="wave"></span><span class="wave w2"></span><span class="ring"></span><span class="sat"></span><span class="sat s2"></span><svg class="power" id="orbIcon" viewBox="0 0 100 100" fill="none" aria-hidden="true"><g id="powerGlyph"><path d="M50 9V47" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M27 24A39 39 0 1 0 73 24" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></g><g id="checkGlyph" style="display:none" aria-hidden="true"><path d="M22 52L42 72L80 30" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg></button></div>
+<div class="orb-wrap"><button id="orb" class="orb" onclick="toggleDns()" aria-label="Connect or disconnect"><span class="wave"></span><span class="wave w2"></span><span class="ring"></span><span class="sat"></span><span class="sat s2"></span><span class="cfx" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="scan"></i><b style="--a:0deg;--d:-0.00s"></b><b style="--a:30deg;--d:-0.45s"></b><b style="--a:60deg;--d:-0.90s"></b><b style="--a:90deg;--d:-0.27s"></b><b style="--a:120deg;--d:-0.72s"></b><b style="--a:150deg;--d:-0.09s"></b><b style="--a:180deg;--d:-0.54s"></b><b style="--a:210deg;--d:-0.99s"></b><b style="--a:240deg;--d:-0.36s"></b><b style="--a:270deg;--d:-0.81s"></b><b style="--a:300deg;--d:-0.18s"></b><b style="--a:330deg;--d:-0.63s"></b></span><svg class="power" id="orbIcon" viewBox="0 0 100 100" fill="none" aria-hidden="true"><g id="powerGlyph"><path d="M50 9V47" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M27 24A39 39 0 1 0 73 24" stroke="currentColor" stroke-width="9" stroke-linecap="round"/></g><g id="checkGlyph" style="display:none" aria-hidden="true"><path d="M22 52L42 72L80 30" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g></svg></button></div>
 <div id="status" class="status">DNS خاموش است</div><div id="detail" class="detail"></div><div id="toast" class="toast"></div>
 <div class="hud"><div class="stat ping"><small>DNS PING</small><b id="pingVal">--<em>ms</em></b><svg viewBox="0 0 100 24" preserveAspectRatio="none"><polyline id="sparkLine" points=""/></svg></div><div class="stat"><small data-fa="مدت اتصال" data-en="UPTIME" data-ar="المدة">مدت اتصال</small><b id="timer">00:00:00</b></div><div class="stat ip"><small>DNS SERVER</small><b id="ipVal">DNS PUBG</b></div></div>
 </div>
@@ -2197,4 +2197,28 @@ body.theme-gaming .bg{
 .settings input.switch{flex:0 0 auto!important;margin-inline-start:10px!important}
 #gameTurboPage .gt-hero p{line-height:1.8!important}
 #gameTurboPage .gt-metric em{display:block!important}
+</style>
+<style id="connecting-hyper-fx">
+#orb .cfx{position:absolute;inset:0;pointer-events:none;display:none;border-radius:50%;--r:calc(var(--sz,140px)/2)}
+#orb.connecting{overflow:visible!important}
+#orb.connecting .cfx{display:block;animation:cfxIn .35s ease-out}
+#orb.connecting>.ring,#orb.connecting>.sat,#orb.connecting>.wave{display:none!important}
+#orb .cfx i{position:absolute;border-radius:50%}
+/* two counter-rotating plasma arcs */
+#orb .cfx .a1,#orb .cfx .a2{-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
+#orb .cfx .a1{inset:-22px;background:conic-gradient(#0000 0 8%,#00f0ff 36%,#fff 40%,#0000 40.5% 58%,#00f0ff 86%,#fff 90%,#0000 90.5%);animation:cfxSpin .9s linear infinite}
+#orb .cfx .a2{inset:-33px;opacity:.85;background:conic-gradient(#0000 0 12%,#c05cff 30%,#0000 30.5% 45%,#ff4fd8 63%,#0000 63.5% 78%,#8b5cff 96%,#0000 96.5%);animation:cfxSpin 1.5s linear infinite reverse}
+/* radar sweep on the face */
+#orb .cfx .scan{inset:4px;background:conic-gradient(#0000 0 65%,#7ff6ff22 75%,#bffcffaa 99%,#fff 100%);animation:cfxSpin 1.1s linear infinite;mix-blend-mode:screen}
+/* energy particles pulled into the center */
+#orb .cfx b{position:absolute;left:50%;top:50%;width:4px;height:14px;margin:-7px 0 0 -2px;border-radius:4px;background:linear-gradient(#0000,#7ff6ff,#fff);box-shadow:0 0 8px #00eaff;opacity:0;animation:cfxSuck 1.08s cubic-bezier(.55,0,.9,.6) var(--d) infinite}
+#orb .cfx b:nth-of-type(even){background:linear-gradient(#0000,#c05cff,#fff);box-shadow:0 0 8px #a855ff}
+#mainFrame #orb.orb.connecting{animation:cfxHeart 1.2s ease-in-out infinite!important}
+#orb.connecting #powerGlyph{transform-origin:50px 50px;animation:cfxIcon 1.2s ease-in-out infinite}
+@keyframes cfxIn{from{opacity:0;transform:scale(.6)}}
+@keyframes cfxSpin{to{transform:rotate(360deg)}}
+@keyframes cfxSuck{0%{opacity:0;transform:rotate(var(--a)) translateY(-125px) scaleY(1.4)}30%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-48px) scaleY(.3)}}
+@keyframes cfxHeart{0%,40%,100%{scale:1;filter:brightness(1)}12%{scale:1.08;filter:brightness(1.45)}24%{scale:.98}32%{scale:1.05;filter:brightness(1.3)}}
+@keyframes cfxIcon{0%,40%,100%{scale:1;filter:none}12%{scale:1.2;filter:drop-shadow(-3px 0 0 #00f0ff) drop-shadow(3px 0 0 #ff3fd0)}}
+@media(prefers-reduced-motion:reduce){#orb .cfx b,#orb .cfx .scan{display:none}}
 </style>
