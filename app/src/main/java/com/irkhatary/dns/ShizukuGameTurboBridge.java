@@ -115,7 +115,7 @@ public final class ShizukuGameTurboBridge {
         try {
             String raw = run("dumpsys activity activities 2>/dev/null | grep -E 'mResumedActivity|topResumedActivity' | head -n 1");
             java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("(?:mResumedActivity|topResumedActivity).*?\\\\s([A-Za-z0-9_.]+)/(?:[A-Za-z0-9_.$]+)")
+                .compile("(?:mResumedActivity|topResumedActivity).*?\\s([A-Za-z0-9_.]+)/(?:[A-Za-z0-9_.$]+)")
                 .matcher(raw);
             return m.find() ? m.group(1) : "";
         } catch (Throwable ignored) { return ""; }
