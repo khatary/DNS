@@ -577,7 +577,9 @@ public class MainActivity extends Activity {
             getPreferences(MODE_PRIVATE).edit().putBoolean("game_turbo_auto", enabled).apply();
             if (enabled) {
                 if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(MainActivity.this)) {
-                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (Throwable ignored) {}
+                    runOnUiThread(new Runnable() { @Override public void run() {
+                        try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))); } catch (Throwable ignored) {}
+                    }});
                 }
                 startGameTurboWatchdog();
             } else {
@@ -853,6 +855,7 @@ public class MainActivity extends Activity {
 
     private void startGameTurboWatchdog() {
         if (gameTurboMonitorTask != null) return;
+        try { gameTurboApplied = ShizukuGameTurboBridge.getStatus(this).optBoolean("active", false); } catch (Throwable ignored) {}
         gameTurboGameSeen = false; gameTurboMissingChecks = 0;
         gameTurboMonitorTask = new Runnable() {
             @Override public void run() {
