@@ -38,7 +38,7 @@ public class ManagerActivity extends FragmentActivity {
   private String activePage="dashboard";
   private boolean isEnglish(){return "en".equals(getPreferences(MODE_PRIVATE).getString("manager_language","fa"));}
   private String tr(String fa,String en){return isEnglish()?en:fa;}
-  private void refreshActivePage(){switch(activePage){case "ads":loadAds();break;case "users":loadUsers("");break;case "vip":loadVip();break;case "updates":loadUpdates();break;case "live":showLive();break;case "support":loadSupport();break;default:loadDashboard();}}
+  private void refreshActivePage(){switch(activePage){case "ads":loadAds();break;case "users":loadUsers("");break;case "vip":loadVip();break;case "updates":loadUpdates();break;case "live":showLive();break;case "support":loadSupport();break;case "announcements":loadAnnouncements();break;default:loadDashboard();}}
  private final android.os.Handler handler=new android.os.Handler();
  private final Runnable refresh=()->{ if(!token.isEmpty()) loadDashboard(); };
  private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
@@ -177,10 +177,43 @@ public class ManagerActivity extends FragmentActivity {
  private void addNavigation(){
   HorizontalScrollView navScroll=new HorizontalScrollView(this);navScroll.setHorizontalScrollBarEnabled(false);
   LinearLayout nav=row();nav.setPadding(dp(2),dp(5),dp(2),dp(5));
-  String[][] items={{tr("آمار","Stats"),"▦"},{tr("تبلیغات","Ads"),"▣"},{tr("کاربران","Users"),"♙"},{"VIP","★"},{tr("آپدیت","Updates"),"⇧"},{tr("زنده","Live"),"●"},{tr("چت پشتیبانی","Support chat"),"✉"}};
-  Runnable[] actions={()->loadDashboard(),()->loadAds(),()->loadUsers(""),()->loadVip(),()->loadUpdates(),()->showLive(),()->loadSupport()};
+  String[][] items={{tr("آمار","Stats"),"▦"},{tr("تبلیغات","Ads"),"▣"},{tr("اخبار","News"),"◉"},{tr("کاربران","Users"),"♙"},{"VIP","★"},{tr("آپدیت","Updates"),"⇧"},{tr("زنده","Live"),"●"},{tr("چت پشتیبانی","Support chat"),"✉"}};
+  Runnable[] actions={()->loadDashboard(),()->loadAds(),()->loadAnnouncements(),()->loadUsers(""),()->loadVip(),()->loadUpdates(),()->showLive(),()->loadSupport()};
   for(int i=0;i<items.length;i++){final Runnable action=actions[i];LinearLayout cell=column();cell.setGravity(Gravity.CENTER);cell.setPadding(dp(8),dp(5),dp(8),dp(5));cell.setBackground(bg(0xff172747,10));TextView icon=text(items[i][1],18,i==3?0xffffcf69:0xff69b8ff,true);icon.setGravity(Gravity.CENTER);cell.addView(icon);TextView label=text(items[i][0],10,Color.WHITE,true);label.setGravity(Gravity.CENTER);cell.addView(label);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(58),1);p.setMargins(dp(2),0,dp(2),0);nav.addView(cell,p);cell.setOnClickListener(v->action.run());}
   navScroll.addView(nav);root.addView(navScroll,new LinearLayout.LayoutParams(-1,dp(66)));
+ }
+ private void loadAnnouncements(){activePage="announcements";handler.removeCallbacks(refresh);request("GET","/admin/announcements",null,(d,e)->runOnUiThread(()->{if(e!=null){toast("اخبار: "+e);return;}showAnnouncements(d);}));}
+ private void showAnnouncements(JSONObject data){
+  activePage="announcements";handler.removeCallbacks(refresh);base(tr("مدیریت اخبار برنامه","App announcements"));
+  content.addView(text(tr("هر خبر برای هر نصب فقط یک بار نمایش داده می‌شود. خبرهای جدید برای همه کاربران ارسال می‌شوند.","Each announcement is shown once per installation. New announcements are sent to all users."),12,0xffaebbd4,false));
+  button(tr("+ ارسال خبر جدید","+ Send announcement"),()->newAnnouncement());
+  button(tr("به‌روزرسانی فهرست","Refresh list"),()->loadAnnouncements());
+  JSONArray rows=data.optJSONArray("announcements");
+  if(rows==null||rows.length()==0){content.addView(text(tr("هنوز خبری ارسال نشده است.","No announcements sent yet."),14,0xffaebbd4,false));return;}
+  for(int i=0;i<rows.length();i++){
+   JSONObject item=rows.optJSONObject(i);if(item==null)continue;
+   String id=item.optString("id");boolean active=item.optInt("active",1)==1;
+   LinearLayout card=column();card.setPadding(dp(13),dp(10),dp(13),dp(10));card.setBackground(bg(0xff1b2540,12));
+   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10);content.addView(card,cp);
+   card.addView(text(item.optString("title"),16,Color.WHITE,true));
+   TextView message=text(item.optString("message"),13,0xffd5def2,false);message.setMaxLines(5);card.addView(message);
+   card.addView(text(tr("نمایش ثبت‌شده: ","Delivered: ")+item.optInt("delivered")+" • "+(active?tr("فعال","Active"):tr("متوقف","Paused")),11,active?0xff55e6a5:0xffffb36b,false));
+   Button toggle=new Button(this);toggle.setAllCaps(false);toggle.setText(active?tr("توقف ارسال خبر","Pause announcement"):tr("فعال‌سازی خبر","Activate announcement"));
+   toggle.setOnClickListener(v->request("PATCH","/admin/announcements/"+id,new JSONObjectMap().put("active",active?"false":"true"),(x,e)->runOnUiThread(()->{if(e!=null)toast(e);else loadAnnouncements();})));
+   // PATCH expects a JSON boolean; send it with JSONObject rather than a string.
+   toggle.setOnClickListener(v->{try{JSONObject body=new JSONObject();body.put("active",!active);request("PATCH","/admin/announcements/"+id,body,(x,e)->runOnUiThread(()->{if(e!=null)toast(e);else loadAnnouncements();}));}catch(Exception ex){toast(ex.getMessage());}});
+   card.addView(toggle);
+  }
+  button(tr("بازگشت به داشبورد","Back to dashboard"),()->loadDashboard());
+ }
+ private void newAnnouncement(){
+  LinearLayout box=column();box.setPadding(dp(10),dp(4),dp(10),dp(4));
+  EditText title=new EditText(this);title.setHint(tr("عنوان خبر","Announcement title"));box.addView(title);
+  EditText message=new EditText(this);message.setHint(tr("متن خبر","Announcement message"));message.setMinLines(4);message.setGravity(Gravity.TOP);box.addView(message);
+  new AlertDialog.Builder(this).setTitle(tr("ارسال خبر به کاربران","Send news to users")).setView(box).setNegativeButton(tr("لغو","Cancel"),null).setPositiveButton(tr("ارسال","Send"),(d,w)->{
+   try{JSONObject body=new JSONObject();body.put("title",title.getText().toString().trim());body.put("message",message.getText().toString().trim());request("POST","/admin/announcements",body,(x,e)->runOnUiThread(()->{if(e!=null)toast("ارسال خبر ناموفق: "+e);else{toast(tr("خبر ثبت شد و برای کاربران ارسال می‌شود.","Announcement published and will be delivered to users."));loadAnnouncements();}}));}
+   catch(Exception ex){toast(tr("ثبت خبر ناموفق بود.","Could not publish announcement."));}
+  }).show();
  }
  private void loadSupport(){activePage="support";handler.removeCallbacks(refresh);request("GET","/admin/support/tickets?status=all",null,(d,e)->runOnUiThread(()->{if(e!=null){toast("پشتیبانی: "+e);return;}showSupport(d);}));}
  private void showSupport(JSONObject data){
