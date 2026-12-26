@@ -83,10 +83,23 @@ export default {
     const control=await env.DB.prepare("SELECT blocked,reason FROM user_controls WHERE install_id=?").bind(installId).first();
     const vip=await env.DB.prepare("SELECT starts_at,ends_at FROM vip_subscriptions WHERE install_id=? AND status='active' AND starts_at<=? AND ends_at>? ORDER BY ends_at DESC LIMIT 1").bind(installId,now,now).first();
     const update=await env.DB.prepare("SELECT version_name,version_code,apk_url,notes,force_update FROM app_updates WHERE active=1 ORDER BY version_code DESC LIMIT 1").first();
-    return json({ok:true,blocked:!!control?.blocked,block_reason:control?.reason||"",vip:vip||null,update:update||null});
+    const announcement=await env.DB.prepare("SELECT n.id,n.title,n.message FROM announcements n LEFT JOIN announcement_deliveries d ON d.announcement_id=n.id AND d.install_id=? WHERE n.active=1 AND d.install_id IS NULL ORDER BY n.created_at DESC LIMIT 1").bind(installId).first();
+    return json({ok:true,blocked:!!control?.blocked,block_reason:control?.reason||"",vip:vip||null,update:update||null,announcement:announcement||null});
    } catch { return json({ok:false,error:"database_write_failed"},500); }
   }
 
+  const announcementAck=path.match(/^\/api\/v1\/announcements\/([0-9a-f-]+)\/ack$/i);
+  if(announcementAck && request.method==="POST") {
+   if(!env.DB) return json({ok:false,error:"database_binding_missing"},503);
+   const b=await parseBody(request)||{}, installId=String(b.install_id||"").trim();
+   if(!/^(IRK-[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i.test(installId)) return json({ok:false,error:"invalid_install_id"},400);
+   try {
+    const row=await env.DB.prepare("SELECT id FROM announcements WHERE id=? AND active=1").bind(announcementAck[1]).first();
+    if(!row) return json({ok:false,error:"announcement_not_found"},404);
+    await env.DB.prepare("INSERT OR IGNORE INTO announcement_deliveries (announcement_id,install_id,shown_at) VALUES (?,?,?)").bind(row.id,installId,iso()).run();
+    return json({ok:true});
+   } catch { return json({ok:false,error:"announcement_ack_failed"},500); }
+  }
   if (request.method === "POST" && path === "/api/v1/support/tickets") {
    if(!env.DB) return json({ok:false,error:"database_binding_missing"},503);
    const b=await parseBody(request)||{}, id=String(b.install_id||"").trim(), message=String(b.message||"").trim().slice(0,4000), subject="گفتگوی پشتیبانی IR_Khatary";
@@ -104,6 +117,24 @@ export default {
   if (path.startsWith("/admin/")) {
    if (!await admin(request,env)) return json({ok:false,error:"unauthorized"},401);
    if (!env.DB) return json({ok:false,error:"database_binding_missing"},503);
+    if(request.method==="GET" && path==="/admin/announcements") {
+     const rows=await env.DB.prepare("SELECT n.id,n.title,n.message,n.active,n.created_at,(SELECT COUNT(*) FROM announcement_deliveries d WHERE d.announcement_id=n.id) delivered FROM announcements n ORDER BY n.created_at DESC LIMIT 100").all();
+     return json({ok:true,announcements:rows.results||[]});
+    }
+    if(request.method==="POST" && path==="/admin/announcements") {
+     const b=await parseBody(request); if(!b) return json({ok:false,error:"invalid_json"},400);
+     const title=String(b.title||"").trim().slice(0,120), message=String(b.message||"").trim().slice(0,3000);
+     if(!title||!message) return json({ok:false,error:"invalid_announcement"},400);
+     const id=crypto.randomUUID(), now=iso();
+     await env.DB.prepare("INSERT INTO announcements (id,title,message,active,created_at) VALUES (?,?,?,1,?)").bind(id,title,message,now).run();
+     return json({ok:true,id});
+    }
+    const announcementToggle=path.match(/^\/admin\/announcements\/([0-9a-f-]+)$/i);
+    if(announcementToggle && request.method==="PATCH") {
+     const b=await parseBody(request)||{}, active=b.active===true?1:0;
+     const result=await env.DB.prepare("UPDATE announcements SET active=? WHERE id=?").bind(active,announcementToggle[1]).run();
+     return json({ok:true,changes:result.meta?.changes||0});
+    }
 
     if(request.method==="GET" && path==="/admin/support/tickets"){const state=String(url.searchParams.get("status")||"all");const rows=state==="all"?await env.DB.prepare("SELECT t.id,t.install_id,t.subject,t.status,t.created_at,t.updated_at,(SELECT message FROM support_messages WHERE ticket_id=t.id ORDER BY created_at DESC LIMIT 1) last_message FROM support_tickets t ORDER BY CASE t.status WHEN 'open' THEN 0 WHEN 'answered' THEN 1 ELSE 2 END,t.updated_at DESC LIMIT 200").all():await env.DB.prepare("SELECT t.id,t.install_id,t.subject,t.status,t.created_at,t.updated_at,(SELECT message FROM support_messages WHERE ticket_id=t.id ORDER BY created_at DESC LIMIT 1) last_message FROM support_tickets t WHERE t.status=? ORDER BY t.updated_at DESC LIMIT 200").bind(state).all();return json({ok:true,tickets:rows.results||[]});}
     const adminTicket=path.match(/^\/admin\/support\/tickets\/([0-9a-f-]+)$/i);
