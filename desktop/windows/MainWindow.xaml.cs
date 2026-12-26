@@ -80,7 +80,7 @@ public partial class MainWindow : Window
             });
           };
           hideAndroidOnly();
-          window.__irkWindows=true;
+          window.__irkWindows=true;\n          setTimeout(()=>{try{window.scanAll?.(true);window.syncVpnState?.();}catch(e){}},250);
         })();
         """;
         await Browser.CoreWebView2.ExecuteScriptAsync(script);
@@ -98,7 +98,7 @@ public partial class MainWindow : Window
                 case "connect":
                     var a = root.TryGetProperty("a", out var av) ? av.GetString() : "1.1.1.1";
                     var b = root.TryGetProperty("b", out var bv) ? bv.GetString() : "1.0.0.1";
-                    await ApplyDns(a ?? "1.1.1.1", b ?? "1.0.0.1");
+                    await ApplyDns(a ?? "1.1.1.1", b ?? "1.0.0.1");\n                    if (root.TryGetProperty("doh", out _)) await Browser.CoreWebView2.ExecuteScriptAsync("document.getElementById('detail') && (document.getElementById('detail').innerText='در ویندوز DNS کلادفلر اعمال شد؛ DoH اختصاصی در این نسخه فعال نیست.');");
                     break;
                 case "disconnect":
                     RestoreDns();
