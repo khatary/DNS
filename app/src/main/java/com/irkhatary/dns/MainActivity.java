@@ -230,6 +230,29 @@ public class MainActivity extends Activity {
                                 });
                             }
                         }
+                        org.json.JSONObject announcement = response.optJSONObject("announcement");
+                        if (announcement != null) {
+                            final String announcementId = announcement.optString("id", "");
+                            final String announcementTitle = announcement.optString("title", "خبر جدید IR_Khatary");
+                            final String announcementMessage = announcement.optString("message", "");
+                            if (!announcementId.isEmpty() && !announcementMessage.isEmpty()) {
+                                if (prefs.getBoolean("announcement_shown_" + announcementId, false)) {
+                                    acknowledgeAnnouncement(announcementId, stableInstallId);
+                                } else if (appForeground) {
+                                    runOnUiThread(() -> {
+                                        if (isFinishing() || isDestroyed()) return;
+                                        new android.app.AlertDialog.Builder(MainActivity.this)
+                                            .setTitle(announcementTitle)
+                                            .setMessage(announcementMessage)
+                                            .setPositiveButton("متوجه شدم", (dialog, which) -> dialog.dismiss())
+                                            .setCancelable(false)
+                                            .show();
+                                        prefs.edit().putBoolean("announcement_shown_" + announcementId, true).apply();
+                                        acknowledgeAnnouncement(announcementId, stableInstallId);
+                                    });
+                                }
+                            }
+                        }
                         prefs.edit().putLong("analytics_last_success", System.currentTimeMillis())
                             .putLong("analytics_last_version_code", currentVersionCode).apply();
                     }
@@ -240,6 +263,34 @@ public class MainActivity extends Activity {
                 }
             }
         });
+    }
+
+    private void acknowledgeAnnouncement(String announcementId, String installId) {
+        new Thread(() -> {
+            HttpURLConnection ack = null;
+            try {
+                URL url = new URL("https://ir-khatary-analytics.samibamry93.workers.dev/api/v1/announcements/" + announcementId + "/ack");
+                ack = (HttpURLConnection) url.openConnection();
+                ack.setRequestMethod("POST");
+                ack.setConnectTimeout(8000);
+                ack.setReadTimeout(8000);
+                ack.setDoOutput(true);
+                ack.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                org.json.JSONObject body = new org.json.JSONObject();
+                body.put("install_id", installId);
+                byte[] bytes = body.toString().getBytes("UTF-8");
+                ack.setFixedLengthStreamingMode(bytes.length);
+                try (OutputStream output = ack.getOutputStream()) {
+                    output.write(bytes);
+                    output.flush();
+                }
+                ack.getResponseCode();
+            } catch (Exception ignored) {
+                // The next heartbeat retries the idempotent acknowledgement.
+            } finally {
+                if (ack != null) ack.disconnect();
+            }
+        }).start();
     }
 
     private void requestNotificationPermissionOnFirstLaunch() {
