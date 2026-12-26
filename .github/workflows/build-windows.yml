@@ -1,0 +1,27 @@
+name: Build Windows app
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'desktop/windows/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PS2EXE
+        shell: pwsh
+        run: Install-Module ps2exe -Scope CurrentUser -Force -AllowClobber
+      - name: Build Windows executable
+        shell: pwsh
+        run: |
+          Invoke-PS2EXE -InputFile "desktop/windows/IR-Khatary-DNS.ps1" -OutputFile "IR-Khatary-DNS-Windows.exe" -NoConsole -Title "IR_Khatary DNS" -Description "IR_Khatary DNS client for Windows 10 and 11" -Company "IR_Khatary"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IR-Khatary-DNS-Windows
+          path: IR-Khatary-DNS-Windows.exe
+          if-no-files-found: error
