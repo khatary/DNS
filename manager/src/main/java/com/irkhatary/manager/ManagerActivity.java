@@ -199,8 +199,6 @@ public class ManagerActivity extends FragmentActivity {
    TextView message=text(item.optString("message"),13,0xffd5def2,false);message.setMaxLines(5);card.addView(message);
    card.addView(text(tr("نمایش ثبت‌شده: ","Delivered: ")+item.optInt("delivered")+" • "+(active?tr("فعال","Active"):tr("متوقف","Paused")),11,active?0xff55e6a5:0xffffb36b,false));
    Button toggle=new Button(this);toggle.setAllCaps(false);toggle.setText(active?tr("توقف ارسال خبر","Pause announcement"):tr("فعال‌سازی خبر","Activate announcement"));
-   toggle.setOnClickListener(v->request("PATCH","/admin/announcements/"+id,new JSONObjectMap().put("active",active?"false":"true"),(x,e)->runOnUiThread(()->{if(e!=null)toast(e);else loadAnnouncements();})));
-   // PATCH expects a JSON boolean; send it with JSONObject rather than a string.
    toggle.setOnClickListener(v->{try{JSONObject body=new JSONObject();body.put("active",!active);request("PATCH","/admin/announcements/"+id,body,(x,e)->runOnUiThread(()->{if(e!=null)toast(e);else loadAnnouncements();}));}catch(Exception ex){toast(ex.getMessage());}});
    card.addView(toggle);
   }
