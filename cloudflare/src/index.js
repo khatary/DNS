@@ -83,7 +83,7 @@ export default {
     const control=await env.DB.prepare("SELECT blocked,reason FROM user_controls WHERE install_id=?").bind(installId).first();
     const vip=await env.DB.prepare("SELECT starts_at,ends_at FROM vip_subscriptions WHERE install_id=? AND status='active' AND starts_at<=? AND ends_at>? ORDER BY ends_at DESC LIMIT 1").bind(installId,now,now).first();
     const update=await env.DB.prepare("SELECT version_name,version_code,apk_url,notes,force_update FROM app_updates WHERE active=1 ORDER BY version_code DESC LIMIT 1").first();
-    const announcement=await env.DB.prepare("SELECT n.id,n.title,n.message FROM announcements n LEFT JOIN announcement_deliveries d ON d.announcement_id=n.id AND d.install_id=? WHERE n.active=1 AND d.install_id IS NULL ORDER BY n.created_at DESC LIMIT 1").bind(installId).first();
+    const announcement=await env.DB.prepare("SELECT n.id,n.title,n.message FROM announcements n LEFT JOIN announcement_deliveries d ON d.announcement_id=n.id AND d.install_id=? WHERE n.active=1 AND d.install_id IS NULL ORDER BY n.created_at ASC LIMIT 1").bind(installId).first();
     return json({ok:true,blocked:!!control?.blocked,block_reason:control?.reason||"",vip:vip||null,update:update||null,announcement:announcement||null});
    } catch { return json({ok:false,error:"database_write_failed"},500); }
   }
