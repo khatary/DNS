@@ -4,6 +4,7 @@ on:
     branches: [main, master]
     paths:
       - 'desktop/windows/**'
+      - 'app/src/main/assets/**'
       - '.github/workflows/build-windows.yml'
   workflow_dispatch:
 permissions:
@@ -13,15 +14,14 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install PS2EXE
+      - name: Publish Windows application
         shell: pwsh
-        run: Install-Module ps2exe -Scope CurrentUser -Force -AllowClobber
-      - name: Build Windows executable
+        run: dotnet publish desktop/windows/IR-Khatary-DNS.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Package application
         shell: pwsh
-        run: |
-          Invoke-PS2EXE -InputFile "desktop/windows/IR-Khatary-DNS.ps1" -OutputFile "IR-Khatary-DNS-Windows.exe" -NoConsole -Title "IR_Khatary DNS" -Description "IR_Khatary DNS client for Windows 10 and 11" -Company "IR_Khatary"
+        run: Compress-Archive -Path publish/* -DestinationPath IR-Khatary-DNS-Windows.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: IR-Khatary-DNS-Windows
-          path: IR-Khatary-DNS-Windows.exe
+          path: IR-Khatary-DNS-Windows.zip
           if-no-files-found: error
