@@ -1757,4 +1757,18 @@ setTimeout(hideStartupSplash,1800);
 #gameTurboPage .gt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 #gameTurboPage .gt-metric{min-height:92px!important;justify-content:center!important}
 #gameTurboPage .gt-metric b{overflow-wrap:anywhere;word-break:break-word}
+
+/* Restore the three selectable visual themes. */
+body.theme-pubg .bg{background:radial-gradient(ellipse at 50% -10%,#34216f 0%,#111b43 48%,#04050d 100%)!important}
+body.theme-irkhatary .bg{background:linear-gradient(180deg,rgba(4,8,24,.34),rgba(4,5,13,.82)),url("irkhatary.bg.png") center center/cover no-repeat!important}
+body.theme-gaming .bg{background:linear-gradient(180deg,rgba(4,8,24,.30),rgba(4,5,13,.76)),url("gaming.bg.png") center center/cover no-repeat!important}
+body.theme-pubg .bg:after{background:radial-gradient(circle,#8a4dff3d,transparent 68%)!important}
+body.theme-irkhatary .bg:after{background:radial-gradient(circle,#00baff24,transparent 68%)!important}
+body.theme-gaming .bg:after{background:radial-gradient(circle,#00ffc326,transparent 68%)!important}
+.theme-choice button.active{border-color:#00e5ff!important;color:#fff!important;background:linear-gradient(110deg,#123b55,#29205b)!important;box-shadow:0 0 12px #00d9ff44!important}
+#mainFrame>.home-note{margin-top:auto!important;margin-bottom:calc(3px + env(safe-area-inset-bottom))!important;align-self:stretch!important;transform:none!important}
+@keyframes irkConnectAttemptPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+#mainFrame #orb.connecting{animation:irkConnectAttemptPulse 1.1s ease-in-out infinite!important;box-shadow:0 0 0 3px #161f42,0 0 0 5px #00aaff,inset 0 0 18px #3830a8!important}
+#mainFrame #orb.connecting .ring,#mainFrame #orb.connecting .sat,#mainFrame #orb.connecting .wave,#mainFrame #orb.connecting .cfx{display:none!important;opacity:0!important;animation:none!important}
+#mainFrame #orb.connecting .power{animation:none!important;filter:none!important}
 </style>
