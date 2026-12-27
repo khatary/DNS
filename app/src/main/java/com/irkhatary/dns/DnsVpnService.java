@@ -34,7 +34,8 @@ public class DnsVpnService extends VpnService {
     public static final String EXTRA_DNS1 = "dns1";
     public static final String EXTRA_DNS2 = "dns2";
     public static final String EXTRA_DOH = "doh";
-    private static final String DOH_URL = "https://ir-khatary-dns2.sjadbamry424.workers.dev/dns-query";
+    public static final String EXTRA_DOH_URL = "doh_url";
+    private volatile String dohUrl = "https://ir-khatary-dns.samibamry93.workers.dev/dns-query";
     private boolean dohMode = false;
     private volatile String lastError = "";
     private volatile String dohError = "";
@@ -61,6 +62,9 @@ public class DnsVpnService extends VpnService {
         }
         if (!running.get()) {
             dohMode = intent != null && intent.getBooleanExtra(EXTRA_DOH, false);
+            String requestedDohUrl = intent == null ? null : intent.getStringExtra(EXTRA_DOH_URL);
+            if ("https://ir-khatary-dns.samibamry93.workers.dev/dns-query".equals(requestedDohUrl)
+                    || "https://ir-khatary-dns2.sjadbamry424.workers.dev/dns-query".equals(requestedDohUrl)) dohUrl = requestedDohUrl;
             activeDns1 = dohMode ? "10.7.0.1" : validDns(intent == null ? null : intent.getStringExtra(EXTRA_DNS1), "208.67.222.222");
             activeDns2 = dohMode ? "10.7.0.1" : validDns(intent == null ? null : intent.getStringExtra(EXTRA_DNS2), "208.67.220.220");
             startTunnel();
@@ -320,7 +324,7 @@ public class DnsVpnService extends VpnService {
                 dohError = "درخواست DNS از نظر اندازه نامعتبر است";
                 return null;
             }
-            connection = (HttpURLConnection) new URL(DOH_URL).openConnection();
+            connection = (HttpURLConnection) new URL(dohUrl).openConnection();
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(8000);
