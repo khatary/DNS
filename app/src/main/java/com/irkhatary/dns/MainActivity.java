@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     private String pendingPrimary = "1.1.1.1";
     private String pendingSecondary = "1.0.0.1";
     private boolean pendingDoh = false;
+    private String pendingDohUrl = "https://ir-khatary-dns.samibamry93.workers.dev/dns-query";
     private static final String CHANNEL_ID = "irkhatary_dns_status";
     private static final int NOTIFICATION_ID = 8152;
     private static final int FIRST_NOTIFICATION_PERMISSION_REQUEST = 703;
@@ -673,13 +674,19 @@ public class MainActivity extends Activity {
                 else startVpn(primary, secondary, false);
             }});
         }
-        @android.webkit.JavascriptInterface public void connectDoH() {
+        @android.webkit.JavascriptInterface public void connectDoH(final String workerUrl) {
             runOnUiThread(new Runnable() { @Override public void run() {
+                if (!isAllowedDohUrl(workerUrl)) { Toast.makeText(MainActivity.this, "سرور DoH انتخاب‌شده معتبر نیست", Toast.LENGTH_LONG).show(); return; }
+                pendingDohUrl = workerUrl;
                 Intent prep = VpnService.prepare(MainActivity.this);
                 pendingPrimary = "10.7.0.1"; pendingSecondary = "10.7.0.1"; pendingDoh = true;
                 if (prep != null) startActivityForResult(prep, VPN_REQUEST);
                 else startVpn(pendingPrimary, pendingSecondary, true);
             }});
+        }
+        private boolean isAllowedDohUrl(String value) {
+            return "https://ir-khatary-dns.samibamry93.workers.dev/dns-query".equals(value)
+                || "https://ir-khatary-dns2.sjadbamry424.workers.dev/dns-query".equals(value);
         }
         @android.webkit.JavascriptInterface public void disconnect() {
             runOnUiThread(new Runnable() { @Override public void run() {
@@ -785,42 +792,41 @@ public class MainActivity extends Activity {
             }});
         }
 
-        @android.webkit.JavascriptInterface public void scanCloudflareDoh() {
+        @android.webkit.JavascriptInterface public void scanCloudflareDoh(final String workerUrl) {
+            if (!isAllowedDohUrl(workerUrl)) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.onDohPingResult(false,-1)", null); }); return; }
             scanner.execute(new Runnable() { @Override public void run() {
                 long start = android.os.SystemClock.elapsedRealtime();
                 boolean ok = false;
                 int latency = -1;
                 HttpURLConnection connection = null;
                 try {
-                    // Cloudflare DoH JSON endpoint. A valid DNS answer (Status 0)
-                    // is required; HTTP success alone is not treated as a ping.
-                    URL url = new URL("https://cloudflare-dns.com/dns-query?name=example.com&type=A");
-                    connection = (HttpURLConnection) url.openConnection();
-                    connection.setRequestMethod("GET");
+                    byte[] query = new byte[] {0x12,0x34,0x01,0x00,0x00,0x01,0x00,0x00,0x00,0x00,0x00,0x00,0x07,0x65,0x78,0x61,0x6d,0x70,0x6c,0x65,0x03,0x63,0x6f,0x6d,0x00,0x00,0x01,0x00,0x01};
+                    connection = (HttpURLConnection) new URL(workerUrl).openConnection();
+                    connection.setRequestMethod("POST");
                     connection.setConnectTimeout(8000);
                     connection.setReadTimeout(8000);
-                    connection.setRequestProperty("Accept", "application/dns-json");
-                    connection.setRequestProperty("Cache-Control", "no-cache");
-                    int code = connection.getResponseCode();
-                    if (code == 200) {
-                        java.io.InputStream input = connection.getInputStream();
-                        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
-                        byte[] buffer = new byte[1024];
-                        int n;
-                        while ((n = input.read(buffer)) != -1) output.write(buffer, 0, n);
-                        input.close();
-                        String body = new String(output.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
-                        org.json.JSONObject response = new org.json.JSONObject(body);
-                        if (response.optInt("Status", -1) == 0 && response.has("Answer")) {
-                            ok = true;
-                            latency = (int)(android.os.SystemClock.elapsedRealtime() - start);
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Content-Type", "application/dns-message");
+                    connection.setRequestProperty("Accept", "application/dns-message");
+                    connection.setFixedLengthStreamingMode(query.length);
+                    try (OutputStream output = connection.getOutputStream()) { output.write(query); output.flush(); }
+                    if (connection.getResponseCode() == 200) {
+                        String type = connection.getContentType();
+                        if (type != null && type.toLowerCase(java.util.Locale.US).contains("application/dns-message")) {
+                            try (java.io.InputStream input = connection.getInputStream(); java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                                byte[] buffer = new byte[512]; int n;
+                                while ((n = input.read(buffer)) != -1 && output.size() <= 4096) output.write(buffer, 0, n);
+                                byte[] answer = output.toByteArray();
+                                if (answer.length >= 12 && answer[0] == query[0] && answer[1] == query[1] && (answer[2] & 0x80) != 0) {
+                                    ok = true;
+                                    latency = (int)(android.os.SystemClock.elapsedRealtime() - start);
+                                }
+                            }
                         }
                     }
-                } catch (Exception ignored) {
-                    ok = false;
-                } finally { if (connection != null) connection.disconnect(); }
-                final boolean result = ok;
-                final int ms = latency;
+                } catch (Exception ignored) { ok = false; }
+                finally { if (connection != null) connection.disconnect(); }
+                final boolean result = ok; final int ms = latency;
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (web != null) web.evaluateJavascript("window.onDohPingResult(" + result + "," + ms + ")", null);
                 }});
@@ -878,6 +884,7 @@ public class MainActivity extends Activity {
         i.putExtra(DnsVpnService.EXTRA_DNS1, primary);
         i.putExtra(DnsVpnService.EXTRA_DNS2, secondary);
         i.putExtra(DnsVpnService.EXTRA_DOH, doh);
+        i.putExtra(DnsVpnService.EXTRA_DOH_URL, pendingDohUrl);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
