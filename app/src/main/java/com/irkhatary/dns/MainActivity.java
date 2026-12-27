@@ -363,12 +363,13 @@ public class MainActivity extends Activity {
         final int requestedBytes = 10 * 1024 * 1024;
         HttpURLConnection c = null;
         long received = 0L;
-        long start = System.nanoTime();
+        long start = 0L;
         try {
             c = speedTestConnection("https://speed.cloudflare.com/__down?bytes=" + requestedBytes + "&cachebust=" + System.nanoTime());
             c.setRequestMethod("GET");
             int status = c.getResponseCode();
             if (status != HttpURLConnection.HTTP_OK) throw new java.io.IOException("HTTP " + status);
+            start = System.nanoTime();
             java.io.InputStream in = c.getInputStream();
             try {
                 byte[] buffer = new byte[32768];
@@ -391,7 +392,7 @@ public class MainActivity extends Activity {
         final int uploadBytes = 5 * 1024 * 1024;
         final byte[] payload = new byte[uploadBytes];
         HttpURLConnection c = null;
-        long start = System.nanoTime();
+        long start = 0L;
         try {
             c = speedTestConnection("https://speed.cloudflare.com/__up");
             c.setRequestMethod("POST");
@@ -399,6 +400,7 @@ public class MainActivity extends Activity {
             c.setRequestProperty("Content-Type", "application/octet-stream");
             c.setFixedLengthStreamingMode(uploadBytes);
             java.io.OutputStream out = c.getOutputStream();
+            start = System.nanoTime();
             try {
                 int offset = 0;
                 while (offset < payload.length) {
@@ -427,7 +429,7 @@ public class MainActivity extends Activity {
         speedTestRunning = true;
         speedTestExecutor.execute(new Runnable() { @Override public void run() {
             try {
-                speedTestUpdate("status", "در حال اندازه‌گیری پینگ سرور…");
+                speedTestUpdate("status", "ping");
                 long[] samples = new long[5];
                 for (int i = 0; i < samples.length; i++) {
                     checkSpeedTestCancelled();
@@ -437,22 +439,21 @@ public class MainActivity extends Activity {
                 speedTestUpdate("ping", String.valueOf(samples[samples.length / 2]));
 
                 checkSpeedTestCancelled();
-                speedTestUpdate("status", "در حال اندازه‌گیری سرعت دانلود…");
+                speedTestUpdate("status", "download");
                 double download = measureCloudflareDownload();
                 speedTestUpdate("download", String.format(java.util.Locale.US, "%.2f", download));
 
                 checkSpeedTestCancelled();
-                speedTestUpdate("status", "در حال اندازه‌گیری سرعت آپلود…");
+                speedTestUpdate("status", "upload");
                 double upload = measureCloudflareUpload();
                 speedTestUpdate("upload", String.format(java.util.Locale.US, "%.2f", upload));
 
-                speedTestUpdate("status", "آزمایش با موفقیت تمام شد");
+                speedTestUpdate("status", "done");
                 speedTestFinish(true, "");
             } catch (InterruptedException cancelled) {
-                speedTestFinish(false, "آزمایش لغو شد");
+                speedTestFinish(false, "cancelled");
             } catch (final Exception error) {
-                final String message = speedTestCancelled ? "آزمایش لغو شد" :
-                    "اتصال به سرور تست ناموفق بود؛ اینترنت را بررسی و دوباره تلاش کن.";
+                final String message = speedTestCancelled ? "cancelled" : "failed";
                 speedTestFinish(false, message);
             } finally {
                 speedTestRunning = false;
