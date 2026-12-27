@@ -34,7 +34,7 @@ public class DnsVpnService extends VpnService {
     public static final String EXTRA_DNS1 = "dns1";
     public static final String EXTRA_DNS2 = "dns2";
     public static final String EXTRA_DOH = "doh";
-    private static final String DOH_URL = "https://ir-khatary-dns.samibamry93.workers.dev/dns-query";
+    private static final String DOH_URL = "https://ir-khatary-dns2.sjadbamry424.workers.dev/dns-query";
     private boolean dohMode = false;
     private volatile String lastError = "";
     private volatile String dohError = "";
