@@ -1788,7 +1788,7 @@ function speedTestAction(){
  catch(e){speedTestRunningUi=false;$('speedTestStart').innerText=t('شروع تست','Start test','ابدأ الاختبار');$('speedTestStatus').innerText=t('امکان شروع تست در این نسخه وجود ندارد.','Speed test is unavailable in this build.','الاختبار غير متاح في هذا الإصدار.')}
 }
 window.onSpeedTestUpdate=function(stage,value){
- if(stage==='status'){$('speedTestStatus').innerText=value;return}
+ if(stage==='status'){var labels={ping:t('در حال اندازه‌گیری پینگ سرور…','Measuring server ping…','جارٍ قياس بينغ الخادم…'),download:t('در حال اندازه‌گیری سرعت دانلود…','Measuring download speed…','جارٍ قياس سرعة التنزيل…'),upload:t('در حال اندازه‌گیری سرعت آپلود…','Measuring upload speed…','جارٍ قياس سرعة الرفع…'),done:t('آزمایش با موفقیت تمام شد','Test completed successfully','اكتمل الاختبار بنجاح')};$('speedTestStatus').innerText=labels[value]||value;return}
  if(stage==='ping')$('speedTestPing').innerHTML=value+' <em>ms</em>';
  if(stage==='download')$('speedTestDownload').innerHTML=value+' <em>Mbps</em>';
  if(stage==='upload')$('speedTestUpload').innerHTML=value+' <em>Mbps</em>';
@@ -1797,7 +1797,7 @@ window.onSpeedTestFinished=function(success,message){
  speedTestRunningUi=false;
  $('speedTestStart').disabled=false;
  $('speedTestStart').innerText=success?t('تست مجدد','Test again','إعادة الاختبار'):t('شروع تست','Start test','ابدأ الاختبار');
- $('speedTestStatus').innerText=message||(success?t('آزمایش با موفقیت تمام شد','Test completed successfully','اكتمل الاختبار بنجاح'):t('آزمایش متوقف شد','Test stopped','توقف الاختبار'));
+ var finalMessage=message==='cancelled'?t('آزمایش لغو شد','Test cancelled','تم إلغاء الاختبار'):message==='failed'?t('اتصال به سرور تست ناموفق بود؛ اینترنت را بررسی و دوباره تلاش کن.','Could not reach the test server. Check your internet and try again.','تعذر الاتصال بخادم الاختبار؛ تحقق من الإنترنت وحاول مجددًا.'):message;$('speedTestStatus').innerText=finalMessage||(success?t('آزمایش با موفقیت تمام شد','Test completed successfully','اكتمل الاختبار بنجاح'):t('آزمایش متوقف شد','Test stopped','توقف الاختبار'));
 };
 
 /* ---------- navigation ---------- */
