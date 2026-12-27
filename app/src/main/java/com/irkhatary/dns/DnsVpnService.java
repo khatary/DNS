@@ -65,7 +65,8 @@ public class DnsVpnService extends VpnService {
             String requestedDohUrl = intent == null ? null : intent.getStringExtra(EXTRA_DOH_URL);
             if ("https://ir-khatary-dns.samibamry93.workers.dev/dns-query".equals(requestedDohUrl)
                     || "https://ir-khatary-dns2.sjadbamry424.workers.dev/dns-query".equals(requestedDohUrl)
-                    || "https://ir-khatary-dns3.usdt1-000-000-000.workers.dev/dns-query".equals(requestedDohUrl)) dohUrl = requestedDohUrl;
+                    || "https://ir-khatary-dns3.usdt1-000-000-000.workers.dev/dns-query".equals(requestedDohUrl)
+                    || "https://ir-khatary-dns4.amirbamry138800.workers.dev/dns-query".equals(requestedDohUrl)) dohUrl = requestedDohUrl;
             activeDns1 = dohMode ? "10.7.0.1" : validDns(intent == null ? null : intent.getStringExtra(EXTRA_DNS1), "208.67.222.222");
             activeDns2 = dohMode ? "10.7.0.1" : validDns(intent == null ? null : intent.getStringExtra(EXTRA_DNS2), "208.67.220.220");
             startTunnel();
