@@ -689,7 +689,8 @@ public class MainActivity extends Activity {
                 || "https://ir-khatary-dns2.sjadbamry424.workers.dev/dns-query".equals(value)
                 || "https://ir-khatary-dns3.usdt1-000-000-000.workers.dev/dns-query".equals(value)
                 || "https://ir-khatary-dns4.amirbamry138800.workers.dev/dns-query".equals(value)
-                || "https://ir-khatary-dns5.jhfbhhghhfhh.workers.dev/dns-query".equals(value);
+                || "https://ir-khatary-dns5.jhfbhhghhfhh.workers.dev/dns-query".equals(value)
+                || "https://ir-khatary-dns6.sajadbamry1382.workers.dev/dns-query".equals(value);
         }
         @android.webkit.JavascriptInterface public void disconnect() {
             runOnUiThread(new Runnable() { @Override public void run() {
